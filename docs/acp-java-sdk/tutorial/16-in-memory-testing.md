@@ -4,16 +4,16 @@ Test client-agent communication without subprocesses or I/O.
 
 ## What You'll Learn
 
-- Using `InMemoryTransportPair` from `acp-test`
+- Using `InMemoryTransportPair`, the in-process transport in `acp-core`
 - Wiring a client and agent together in-process
 - Fast, deterministic testing without external dependencies
 
 ## The Code
 
-`InMemoryTransportPair` from the `acp-test` module creates a pair of connected transports — one for the client, one for the agent. Messages pass through in-memory buffers instead of subprocess stdin/stdout. This makes tests fast, deterministic, and free of external dependencies. The pattern below wires up an agent and client in the same JVM, sends a prompt, and verifies the round-trip:
+`InMemoryTransportPair`, a supported transport in `acp-core` since SDK 0.82.0, creates a pair of connected transports — one for the client, one for the agent. Messages pass through in-memory buffers instead of subprocess stdin/stdout. This makes tests fast, deterministic, and free of external dependencies. The pattern below wires up an agent and client in the same JVM, sends a prompt, and verifies the round-trip:
 
 ```java
-import com.agentclientprotocol.sdk.test.InMemoryTransportPair;
+import com.agentclientprotocol.sdk.agent.transport.InMemoryTransportPair;
 import com.agentclientprotocol.sdk.agent.*;
 import com.agentclientprotocol.sdk.client.*;
 import com.agentclientprotocol.sdk.spec.AcpSchema.*;
@@ -85,18 +85,30 @@ Messages pass through in-memory buffers. No subprocess launching, no stdin/stdou
 
 ## Maven Dependency
 
+`InMemoryTransportPair` is in `acp-core`, which carries no JSON implementation; `create()` takes the
+JSON mapper from the classpath, so add a JSON module beside it:
+
 ```xml
 <dependency>
     <groupId>com.agentclientprotocol</groupId>
-    <artifactId>acp-test</artifactId>
-    <version>0.18.0</version>
-    <scope>test</scope>
+    <artifactId>acp-core</artifactId>
+    <version>0.82.0</version>
+</dependency>
+<dependency>
+    <groupId>com.agentclientprotocol</groupId>
+    <artifactId>acp-json-jackson2</artifactId>
+    <version>0.82.0</version>
 </dependency>
 ```
 
+**Changed in SDK 0.82.0:** `InMemoryTransportPair` moved from `acp-test`
+(`com.agentclientprotocol.sdk.test`) to `acp-core` (`com.agentclientprotocol.sdk.agent.transport`), so
+this module no longer depends on `acp-test`. `acp-test` keeps `MockAcpAgent` and `MockAcpClient`; see
+[Testing](/docs/acp-java-sdk/testing).
+
 ## Source Code
 
-[View on GitHub](https://github.com/markpollack/acp-java-tutorial/tree/main/module-16-in-memory-testing)
+[View on GitHub](https://github.com/markpollack/acp-java-tutorial/tree/fcda8865ce4e995b5270d5c4f197c46cd258a594/module-16-in-memory-testing)
 
 ## Running the Example
 

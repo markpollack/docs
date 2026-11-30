@@ -6,7 +6,7 @@ From chatbot to agent. The chatbot in [Module 25](/docs/acp-java-sdk/tutorial/25
 
 - Completed [Module 25: AI Chatbot Agent](/docs/acp-java-sdk/tutorial/25-ai-chatbot-agent)
 - The Claude CLI (Claude Code) installed and logged in. Run `claude` once to confirm it opens without asking for a key
-- Java 17+
+- Java 21+ (Agent Client, from AgentWorks 1.6.0, is compiled for Java 21)
 
 <Warning>
 Run this agent **without** `ANTHROPIC_API_KEY` in its environment. The module drives the local Claude CLI, not the Anthropic HTTP API. The CLI uses your Claude subscription when `ANTHROPIC_API_KEY` is absent, and bills the API when it is present.
@@ -111,7 +111,7 @@ Plug it in like the other agents ([Module 29](/docs/acp-java-sdk/tutorial/29-jet
 
 ## Source Code
 
-[View on GitHub](https://github.com/markpollack/acp-java-tutorial/tree/main/module-32-agent-client)
+[View on GitHub](https://github.com/markpollack/acp-java-tutorial/tree/fcda8865ce4e995b5270d5c4f197c46cd258a594/module-32-agent-client)
 
 ## Running the Example
 

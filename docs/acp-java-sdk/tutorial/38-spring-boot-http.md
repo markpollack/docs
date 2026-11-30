@@ -40,10 +40,9 @@ spring.acp.agent.transport.http.initialize-timeout=30s
 Spring Boot 4.1's own BOM manages Jetty core at a different patch version than the one `acp-streamable-http-jetty` pulls in for its `jetty-ee10-servlet`/`jetty-ee10-websocket-jakarta-server` jars, since Spring Boot 4.1 manages Jetty's `ee11` profile for its own embedded server, not `ee10`. Harmless here: this module talks HTTP and WebSocket, not Jetty internals. Import `org.eclipse.jetty.ee10:jetty-ee10-bom` yourself if you want every Jetty jar on the classpath at one aligned version.
 </Note>
 
-The `@AcpAgent` bean itself is unchanged:
+The `@AcpAgent` class itself is unchanged by the transport:
 
 ```java
-@Component
 @AcpAgent(name = "notes-agent", version = "1.0.0")
 public class NotesAgent {
 
@@ -65,6 +64,11 @@ public class NotesAgent {
     }
 }
 ```
+
+As of SDK 0.82.0, `@AcpAgent` alone makes `NotesAgent` a bean, so it carries no `@Component`. The
+starter registers every `@AcpAgent` class in an application's packages, which is why the agent and
+the client applications in this module stay in separate packages (`agent` and `client`): otherwise
+the client application would find the agent too.
 
 With `transport.type=http`, acp-autoconfig builds an `AcpAgentFactory` from this bean (`AcpAgentSupport...buildFactory()`: one agent runtime per connection, all dispatching to this one bean). Because this particular application has no servlet container on the classpath, it's a non-web application, so the autoconfiguration also runs the SDK's `StreamableHttpAcpAgentTransport` listener bean (`acp-streamable-http-jetty`): Jetty with HTTP/1.1, h2c, and the WebSocket upgrade, on `spring.acp.agent.transport.http.listener.port`. In a servlet web application (`spring-boot-starter-web` present), it instead mounts `StreamableHttpAcpServlet` from `acp-http-servlet` on the application's own server: Streamable HTTP, SSE and WebSocket together, on `server.port`.
 
@@ -136,7 +140,7 @@ lifecycle, so the WebSocket run works the same as the Streamable HTTP one.
 
 ## Source Code
 
-[View on GitHub](https://github.com/markpollack/acp-java-tutorial/tree/main/module-38-spring-boot-http)
+[View on GitHub](https://github.com/markpollack/acp-java-tutorial/tree/fcda8865ce4e995b5270d5c4f197c46cd258a594/module-38-spring-boot-http)
 
 ## Running the Example
 

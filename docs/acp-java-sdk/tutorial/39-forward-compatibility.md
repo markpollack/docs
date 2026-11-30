@@ -10,7 +10,7 @@ See [Forward Compatibility](/docs/acp-java-sdk/forward-compatibility) for the fu
 - Reading and round-tripping an `Unknown*` record exactly as received
 - Open value types (`StopReason` and friends): `equals`, `value()`, `known()`, `isKnown()`, never `==`
 - `_meta` as the last component of (almost) every schema record, and namespacing your keys
-- `acp-test`'s `InMemoryTransportPair`, for exercising forward compatibility without two processes
+- acp-core's `InMemoryTransportPair`, for exercising forward compatibility without two processes
 
 ## The Code
 
@@ -106,7 +106,7 @@ This is the practical payoff of forward compatibility: a message this SDK has ne
 
 ## Source Code
 
-[View on GitHub](https://github.com/markpollack/acp-java-tutorial/tree/main/module-39-forward-compatibility)
+[View on GitHub](https://github.com/markpollack/acp-java-tutorial/tree/fcda8865ce4e995b5270d5c4f197c46cd258a594/module-39-forward-compatibility)
 
 ## Running the Example
 
@@ -115,7 +115,7 @@ This is the practical payoff of forward compatibility: a message this SDK has ne
 ./mvnw exec:java -pl module-39-forward-compatibility
 ```
 
-The demo runs entirely in memory with `acp-test`'s `InMemoryTransportPair`: a "newer" agent sends a session update kind, a content block type, and a stop reason this SDK doesn't define, with `_meta` on the prompt and the response; then a raw JSON notification from a newer peer is read and written back unchanged. No API key, no subprocess required.
+The demo runs entirely in memory with acp-core's `InMemoryTransportPair` (`com.agentclientprotocol.sdk.agent.transport`; it moved there from `acp-test` in SDK 0.82.0, so the module no longer depends on `acp-test`): a "newer" agent sends a session update kind, a content block type, and a stop reason this SDK doesn't define, with `_meta` on the prompt and the response; then a raw JSON notification from a newer peer is read and written back unchanged. No API key, no subprocess required.
 
 ## Next Module
 

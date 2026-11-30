@@ -21,16 +21,22 @@ Same starter as the agent side:
 <dependency>
     <groupId>com.agentclientprotocol</groupId>
     <artifactId>acp-spring-boot-starter</artifactId>
-    <version>0.81.0</version>
+    <version>0.82.0</version>
 </dependency>
 ```
 
 <Note>
 As of 0.80.0, the starter is a module of the ACP Java SDK itself (`com.agentclientprotocol`, replacing
 `org.springaicommunity`); see the [0.80.0 migration guide](/docs/acp-java-sdk/migration-0.80). The
-downloadable module builds against the released starter (SDK 0.18.0) by default; build with
-`-Psdk-candidate` to use the SDK's own starter at the coordinates shown above.
+downloadable module builds against the released SDK 0.82.0 and its starter at the coordinates shown
+above. Set `ACP_SDK_CANDIDATE` (or build with `-Psdk-candidate`) to build against the SDK's `main`
+snapshot, `0.83.0-SNAPSHOT`, instead.
 </Note>
+
+As of SDK 0.82.0, a client the starter builds refuses the agent's permission requests unless an
+`AcpPermissionHandler` bean (or a customizer's permission handler) answers them; before, it answered
+`-32601`. Module 23's agent asks no permission, so this module needs neither. See
+[Module 42](/docs/acp-java-sdk/tutorial/42-in-process) for a permission handler bean.
 
 ## The Client
 
@@ -126,4 +132,4 @@ The autoconfiguration picks the transport based on which properties are set:
 | `spring.acp.client.capabilities.write-text-file` | `false` | Advertise file write capability; enable it with a file handler registered through an `AcpClientCustomizer` |
 | `spring.acp.client.capabilities.terminal` | `false` | Advertise terminal capability |
 
-[View on GitHub](https://github.com/markpollack/acp-java-tutorial/tree/main/module-24-spring-boot-client)
+[View on GitHub](https://github.com/markpollack/acp-java-tutorial/tree/fcda8865ce4e995b5270d5c4f197c46cd258a594/module-24-spring-boot-client)

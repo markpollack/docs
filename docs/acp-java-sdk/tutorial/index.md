@@ -15,6 +15,7 @@ A progressive, hands-on tutorial. Each module focuses on one concept and include
 - For the AI chatbot modules (25-27): an `ANTHROPIC_API_KEY`, which the agent actually uses to call the model.
 - For the agent-client module (32): the Claude CLI installed and logged in, run without `ANTHROPIC_API_KEY`.
 - For the new-in-0.80.0 modules (33-41): no external dependencies, same as the agent modules. Module 38 requires Java 21+ (Spring Boot 4.x); modules 40 and 41 (Micronaut, Quarkus) each pull in their own framework's BOM.
+- For the new-in-0.82.0 module (42): no external dependencies. Its Spring Boot application requires Java 21+; install the shared agent jar first (see the module page).
 
 ## Tutorial Structure
 
@@ -27,6 +28,7 @@ A progressive, hands-on tutorial. Each module focuses on one concept and include
 | **5. IDE Integration** | 28-30 | Zed, JetBrains, VS Code |
 | **6. Beyond Chat** | 31-32 | Elicitation (structured user input), an agent loop behind an ACP agent |
 | **7. New in 0.80.0** | 33-41 | Session config options, extension methods, cancellation and timeouts, terminal auth and logout, Streamable HTTP/WebSocket, Spring Boot over HTTP, forward compatibility, Micronaut, Quarkus |
+| **8. New in SDK 0.82.0** | 42 | One agent, three frameworks, in process: `transport.type=in-process` in Spring Boot, Micronaut and Quarkus, with permission and session-update handler beans |
 
 ## Getting the Code
 

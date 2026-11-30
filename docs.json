@@ -415,6 +415,12 @@
                           "docs/acp-java-sdk/tutorial/40-micronaut",
                           "docs/acp-java-sdk/tutorial/41-quarkus"
                         ]
+                      },
+                      {
+                        "group": "New in SDK 0.82.0",
+                        "pages": [
+                          "docs/acp-java-sdk/tutorial/42-in-process"
+                        ]
                       }
                     ]
                   },

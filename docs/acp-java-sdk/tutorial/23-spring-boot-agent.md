@@ -10,6 +10,7 @@ Build an ACP agent as a Spring Boot application. No manual transport or lifecycl
 ## What You'll Learn
 
 - Using `@AcpAgent` annotations with Spring Boot autoconfiguration
+- `@AcpAgent` alone makes the class a Spring bean: no `@Component` (from SDK 0.82.0)
 - How the starter eliminates boilerplate transport and lifecycle code
 - Why no `@Initialize` method is needed: the SDK derives it from the class
 - Redirecting logging to stderr for stdio agents
@@ -22,7 +23,7 @@ Add the ACP Spring Boot Starter:
 <dependency>
     <groupId>com.agentclientprotocol</groupId>
     <artifactId>acp-spring-boot-starter</artifactId>
-    <version>0.81.0</version>
+    <version>0.82.0</version>
 </dependency>
 ```
 
@@ -32,8 +33,9 @@ As of 0.80.0, the starter is a module of the ACP Java SDK itself (`com.agentclie
 `acp-json-jackson3`, so you add no JSON dependency yourself.
 
 <Note>
-The downloadable module builds against the released starter (`org.springaicommunity`, SDK 0.18.0) by
-default; build with `-Psdk-candidate` to use the SDK's own starter at the coordinates shown above.
+The downloadable module builds against the released SDK 0.82.0 and its starter at the coordinates
+shown above. Set `ACP_SDK_CANDIDATE` (or build with `-Psdk-candidate`) to build against the SDK's
+`main` snapshot, `0.83.0-SNAPSHOT`, instead.
 </Note>
 
 ## The Agent
@@ -41,7 +43,6 @@ default; build with `-Psdk-candidate` to use the SDK's own starter at the coordi
 Compare this with [Module 12's builder-based agent](/docs/acp-java-sdk/tutorial/12-echo-agent). The annotation approach replaces the builder chain with annotated methods on a Spring bean:
 
 ```java
-@Component
 @AcpAgent(name = "echo-agent", version = "1.0")
 public class EchoAgentBean {
 
@@ -57,6 +58,11 @@ public class EchoAgentBean {
     }
 }
 ```
+
+No `@Component` either: as of SDK 0.82.0, `@AcpAgent` alone makes the class a bean. The starter
+scans the application's packages (those of its `@SpringBootApplication`) for `@AcpAgent` classes and
+registers each one, so a second `@AcpAgent` class there would fail the startup ("Found 2 @AcpAgent
+beans"). `@Component` is still accepted.
 
 No `@Initialize` method: as of 0.80.0, the SDK derives the `initialize` answer from the class itself
 (`agentInfo` from `@AcpAgent(name, version)` here). See
@@ -79,7 +85,7 @@ public class EchoAgentApplication {
 When Spring Boot starts, the ACP autoconfiguration:
 
 1. **Creates a `StdioAcpAgentTransport`** — the default for agents (reads stdin, writes stdout)
-2. **Discovers the `@AcpAgent` bean** — scans the application context for exactly one `@AcpAgent`-annotated bean
+2. **Finds the `@AcpAgent` class** — scans the application's packages for `@AcpAgent` classes, makes the one it finds a bean, and fails the startup if there is more than one
 3. **Wires through `AcpAgentSupport`**: resolves `@NewSession`, `@Prompt`, and any other handler methods; derives `initialize` from the class if there's no `@Initialize`
 4. **Starts via `SmartLifecycle`** — the agent starts after the application context refreshes and stops on shutdown
 
@@ -143,10 +149,10 @@ The `keep-alive` setting is essential. Without it, the Spring Boot application s
 |----------|---------|-------------|
 | `spring.acp.agent.enabled` | `true` | Enable/disable agent autoconfiguration |
 | `spring.acp.agent.request-timeout` | `60s` | Request processing timeout |
-| `spring.acp.agent.transport.type` | `stdio` | `stdio` or `http` (remote agents; see [Remote Agents over Streamable HTTP](/docs/acp-java-sdk/autoconfig#remote-agents-over-streamable-http)) |
+| `spring.acp.agent.transport.type` | `stdio` | `stdio`, `http` (remote agents; see [Remote Agents over Streamable HTTP](/docs/acp-java-sdk/autoconfig#remote-agents-over-streamable-http)), or `in-process` (the application's own client; see [Module 42](/docs/acp-java-sdk/tutorial/42-in-process)) |
 
 ## Next
 
 [Module 24: Spring Boot Client](/docs/acp-java-sdk/tutorial/24-spring-boot-client) — use the autoconfigured client to connect to agents.
 
-[View on GitHub](https://github.com/markpollack/acp-java-tutorial/tree/main/module-23-spring-boot-agent)
+[View on GitHub](https://github.com/markpollack/acp-java-tutorial/tree/fcda8865ce4e995b5270d5c4f197c46cd258a594/module-23-spring-boot-agent)

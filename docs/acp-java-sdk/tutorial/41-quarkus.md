@@ -155,7 +155,7 @@ an editor actually launches in production. Develop a stdio agent in tests, or ov
 
 ## Source Code
 
-[View on GitHub](https://github.com/markpollack/acp-java-tutorial/tree/main/module-41-quarkus)
+[View on GitHub](https://github.com/markpollack/acp-java-tutorial/tree/fcda8865ce4e995b5270d5c4f197c46cd258a594/module-41-quarkus)
 
 ## Running the Example
 
@@ -171,6 +171,10 @@ The demo packages and starts the Quarkus application as a separate process on a 
 Streamable HTTP client that prints the derived `initialize` answer, starts a `count to ten` stream,
 cancels it after the third chunk (stop reason `cancelled`), asks what happened, then connects a
 WebSocket client to the same server and path for one more prompt. No API key required.
+
+## Next Module
+
+[Module 42: One Agent, Three Frameworks, In Process](/docs/acp-java-sdk/tutorial/42-in-process): new in SDK 0.82.0, the same `@AcpAgent` served in process by Spring Boot, Micronaut and Quarkus.
 
 ## Back to the Overview
 

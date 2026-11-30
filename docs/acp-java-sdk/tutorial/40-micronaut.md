@@ -4,7 +4,7 @@ Make an annotated ACP agent a Micronaut bean with `com.agentclientprotocol:acp-m
 
 ## What You'll Learn
 
-- `@Singleton` plus `@AcpAgent`: compile-time bean discovery, no classpath scan, exactly one agent
+- `@AcpAgent` alone, with `acp-micronaut-processor` on the annotation processor path: compile-time bean discovery, no classpath scan, exactly one agent
 - Reading the `initialize` answer a client receives, and matching each field back to the annotation that produced it
 - Configuring the agent (`acp.agent.*`) and a client (`acp.client.*`) from the same module
 - A Micronaut `@Around` interceptor running around a prompt handler through the SDK's discovery
@@ -15,7 +15,6 @@ Make an annotated ACP agent a Micronaut bean with `com.agentclientprotocol:acp-m
 ### The agent bean
 
 ```java
-@Singleton
 @AcpAgent(name = "micronaut-greeting-agent", version = "1.0.0", title = "Micronaut Greeting Agent")
 public class GreetingAgent {
 
@@ -55,10 +54,31 @@ public class GreetingAgent {
 }
 ```
 
-Two annotations make this an agent bean: `@Singleton` makes it a bean at all, so `Greeter` injects
-into its constructor like into any other bean; `@AcpAgent` makes it *the* agent. Micronaut finds it
-from the bean definition its annotation processor wrote at compile time, with no classpath scan, and
-exactly one such bean is allowed (startup names them all if there's more than one).
+`@AcpAgent` alone makes this an agent bean (SDK 0.82.0). With `acp-micronaut-processor` on the
+annotation processor path, beside `micronaut-inject-java`, Micronaut maps `@AcpAgent` to `@Singleton`
+at compile time, so the class is a singleton bean and `Greeter` injects into its constructor like into
+any other bean, with no `@Singleton` of its own. Micronaut finds it from the bean definition its
+annotation processor wrote at compile time, with no classpath scan, and exactly one such bean is
+allowed (startup names them all if there's more than one).
+
+```xml
+<annotationProcessorPaths>
+    <path>
+        <groupId>io.micronaut</groupId>
+        <artifactId>micronaut-inject-java</artifactId>
+        <version>${micronaut.version}</version>
+    </path>
+    <!-- SDK 0.82.0: maps @AcpAgent to @Singleton at compile time -->
+    <path>
+        <groupId>com.agentclientprotocol</groupId>
+        <artifactId>acp-micronaut-processor</artifactId>
+        <version>${acp-sdk.version}</version>
+    </path>
+</annotationProcessorPaths>
+```
+
+Without the processor, add `@Singleton` (any bean-defining annotation works), as this module did
+before SDK 0.82.0.
 
 ### No `@Initialize` method
 
@@ -206,7 +226,7 @@ agent bean serves every connection the listener accepts.
 
 ## Source Code
 
-[View on GitHub](https://github.com/markpollack/acp-java-tutorial/tree/main/module-40-micronaut)
+[View on GitHub](https://github.com/markpollack/acp-java-tutorial/tree/fcda8865ce4e995b5270d5c4f197c46cd258a594/module-40-micronaut)
 
 ## Running the Example
 

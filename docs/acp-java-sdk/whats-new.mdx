@@ -4,6 +4,18 @@ sidebarTitle: "What's New"
 description: "What changed in each ACP Java SDK release, and why it matters"
 ---
 
+## 0.82.0 (2026-11-28)
+
+ACP Java SDK 0.82.0 runs an `@AcpAgent` in the application's own JVM with configuration only, in
+Spring Boot, Micronaut and Quarkus: set `transport.type=in-process`, inject `AcpSyncClient`, and
+answer the agent's updates and permission requests with `AcpSessionUpdateHandler` and
+`AcpPermissionHandler` beans. The in-process transport, `InMemoryTransportPair`, moves from `acp-test`
+into `acp-core` as a supported transport. There are breaking changes: `shutdown-on-transport-end`
+applies to stdio only, a client an integration builds refuses permission requests it has no handler
+for instead of answering `-32601`, and in Spring Boot every `@AcpAgent` class in the application's
+packages is a bean. See [What's New 0.82.0](/docs/acp-java-sdk/whats-new-0.82) for every change, its
+upgrade step, and the known issues.
+
 ## 0.81.0 (2026-11-10)
 
 ACP Java SDK 0.81.0 closes six protocol conformance gaps found by a whole-specification audit, and checks that

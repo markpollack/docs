@@ -25,8 +25,9 @@ try-with-resources block.
 
 **`System.in` has a sharp edge.** Closing a `StdioAcpAgentTransport` built on `System.in` does not
 release it: its reader thread stays blocked until the next line arrives or input ends, because a read
-of `System.in` cannot be interrupted. Pass explicit streams, or use `acp-test`'s in-memory transport,
-in embedders and tests.
+of `System.in` cannot be interrupted. Pass explicit streams, or use the in-process transport,
+`InMemoryTransportPair` in `acp-core` (`com.agentclientprotocol.sdk.agent.transport`, since 0.82.0),
+in embedders and tests. In a framework application, `transport.type=in-process` sets it up for you.
 
 **The client's own process doesn't exit when the agent process does.**
 `StdioAcpClientTransport.awaitProcessExit()` (renamed from `awaitForExit()`) blocks until the agent
@@ -303,14 +304,15 @@ Two things still bypass this by design:
   it. On Tomcat as a WebFlux server, and on Jetty, the connection can then close while the body is
   still arriving, and a client still sending can lose the 413 it already received to that reset. The
   request is refused either way; a valid request is unaffected. Tomcat as a servlet container
-  (Spring MVC) and Reactor Netty aren't affected. A fix is planned for 0.81.0.
+  (Spring MVC) and Reactor Netty aren't affected. A fix was planned for 0.81.0; neither 0.81.0 nor
+  0.82.0 records one.
 - **Outbound queues on the stdio transports and the WebSocket client are unbounded.** A peer that
   keeps sending requests without reading the responses can grow the sender's memory, roughly one
   queued response per request still unread (an `fs/read_text_file` response, for one, can be large).
   Server-side HTTP and WebSocket hosts are already bounded: a backpressured SSE subscriber is closed
   past `maxPendingSseEvents`, and a WebSocket connection past `maxWebSocketPendingFrames` (1024
   each, by default). Bounded outbound queues on the stdio transports and the WebSocket client are
-  planned for 0.81.0.
+  still not in 0.82.0; they are planned for a later release.
 - **Jetty as a WebFlux server closes idle ACP WebSockets early.** Jetty's own connection idle timeout
   (30 seconds by default) overrides ACP's own `web-socket-idle-timeout` (30 minutes by default) when
   Jetty is the WebFlux server. Set `server.jetty.connection-idle-timeout` at least as long as ACP's

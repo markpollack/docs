@@ -4,6 +4,19 @@ description: "Weekly release highlights across all Pollack AI Lab projects"
 sidebarTitle: "What's New"
 ---
 
+## Week of November 22, 2026
+
+### ACP Java SDK 0.82.0
+
+**An `@AcpAgent` runs in your application's own JVM with configuration only, in Spring Boot, Micronaut and Quarkus.**
+
+- Set `transport.type=in-process`, inject `AcpSyncClient`, and answer the agent with `AcpSessionUpdateHandler` and `AcpPermissionHandler` beans; no transport, client or lifecycle code
+- `@AcpAgent` alone makes a class a bean in Spring Boot and Micronaut (with the new `acp-micronaut-processor`), as it already did in Quarkus
+- `InMemoryTransportPair` is now a supported transport in `acp-core`; the `acp-test` class is removed
+- Breaking: `shutdown-on-transport-end` applies to stdio only, and a client an integration builds refuses permission requests it has no handler for instead of answering `-32601`
+
+[What's New 0.82.0](/docs/acp-java-sdk/whats-new-0.82) | [Release notes](https://github.com/agentclientprotocol/java-sdk/releases/tag/v0.82.0) | [Source](https://github.com/agentclientprotocol/java-sdk)
+
 ## Week of November 15, 2026
 
 ### Agent Eval 1.0.0

@@ -15,26 +15,43 @@ compile-time bean definitions instead of Spring's runtime ones.
 <dependency>
     <groupId>com.agentclientprotocol</groupId>
     <artifactId>acp-micronaut</artifactId>
-    <version>0.81.0</version>
+    <version>0.82.0</version>
 </dependency>
 <!-- Only for acp.agent.transport.type=http (Streamable HTTP and WebSocket) -->
 <dependency>
     <groupId>com.agentclientprotocol</groupId>
     <artifactId>acp-streamable-http-jetty</artifactId>
-    <version>0.81.0</version>
+    <version>0.82.0</version>
 </dependency>
 ```
 
 Micronaut's annotation processor (`micronaut-inject-java`) must be on your compiler's annotation
-processor path, as in any Micronaut application; Java 17+.
+processor path, as in any Micronaut application; Java 17+. New in 0.82.0, add
+`acp-micronaut-processor` beside it, so that `@AcpAgent` alone makes the agent a bean:
+
+```xml
+<annotationProcessorPaths>
+    <path>
+        <groupId>io.micronaut</groupId>
+        <artifactId>micronaut-inject-java</artifactId>
+        <version>${micronaut.core.version}</version>
+    </path>
+    <path>
+        <groupId>com.agentclientprotocol</groupId>
+        <artifactId>acp-micronaut-processor</artifactId>
+        <version>0.82.0</version>
+    </path>
+</annotationProcessorPaths>
+```
 
 ## An agent, annotated
 
-Annotate the agent class `@AcpAgent`, and make it a bean with `@Singleton` (any bean-defining
-annotation works). It's an ordinary Micronaut bean, so other beans inject into it normally:
+Annotate the agent class `@AcpAgent`. With `acp-micronaut-processor` on the annotation processor
+path, that alone makes it a singleton bean: the processor maps `@AcpAgent` to `@Singleton` at compile
+time. Without it, add `@Singleton` (any bean-defining annotation works). It's an ordinary Micronaut
+bean, so other beans inject into it normally:
 
 ```java
-@Singleton
 @AcpAgent(name = "echo", version = "1.0.0")
 public class EchoAgent {
 
@@ -111,21 +128,117 @@ nothing extra.
   agent's input and every answer has been written, the context closes and the process exits `0`
   (`acp.agent.shutdown-on-transport-end`).
 - **Over HTTP**, the listener runs until the application stops.
+- **In process**, see [below](#in-process-the-agent-and-your-own-client).
+- After the agent has stopped, an `AutoCloseable` agent bean is closed, on every transport.
 - **On SIGTERM**, the agent closes gracefully. An application with no embedded server has no shutdown
   hook of Micronaut's own, so the runtime registers one.
 - With `micronaut.lifecycle.graceful-shutdown.enabled=true`, the HTTP listener drains through
   Micronaut's graceful shutdown first.
 
-An application bean of type `AcpAgentTransport` replaces stdio, for example `acp-test`'s in-memory
-transport in a test.
+An application bean of type `AcpAgentTransport` replaces stdio. `shutdown-on-transport-end` applies
+to the stdio transport only: as of 0.82.0, the end of any other transport, your own included, never
+closes the context, so an application that relied on that to stop must stop itself.
 
 <Warning>
 **An HTTP or WebSocket agent runs on its own port, not inside Micronaut's own HTTP server.** It runs
 alongside a Micronaut HTTP server if your application has one, not mounted on it; the two never share
 a port. Because of that, Micronaut's own server configuration (TLS, security, metrics) doesn't reach
-the ACP endpoint in 0.80.0 the way it does on Spring Boot and Quarkus. Mounting the ACP endpoint on
-Micronaut's own server, so that configuration applies automatically, is planned for 0.81.0.
+the ACP endpoint the way it does on Spring Boot and Quarkus; this is still so in 0.82.0. Serving ACP
+on Micronaut's own server, so that configuration applies automatically, is planned for a later
+release. The in-process mode below is unaffected.
 </Warning>
+
+## In process: the agent and your own client
+
+New in 0.82.0. An application that drives its own agent serves it in the same JVM with one property,
+with no process and no port:
+
+```properties
+acp.agent.transport.type=in-process
+```
+
+The runtime serves the `@AcpAgent` bean on one side of an `InMemoryTransportPair` and connects the
+application's `AcpSyncClient` and `AcpAsyncClient` to the other, with the `acp.client.*` timeouts and
+capabilities, and initializes the client once the agent has started. Inject the client and open
+sessions; the application writes no transport, pair, client or lifecycle code:
+
+```java
+@Singleton
+class ClaimsDesk {
+
+    private final AcpSyncClient client;
+
+    ClaimsDesk(AcpSyncClient client) {
+        this.client = client;
+    }
+
+    AcpSchema.StopReason review(String claim) {
+        String sessionId = client.newSession(new AcpSchema.NewSessionRequest("/claims", List.of())).sessionId();
+        return client.prompt(new AcpSchema.PromptRequest(sessionId, List.of(new AcpSchema.TextContent(claim))))
+            .stopReason();
+    }
+}
+```
+
+The agent's updates and permission requests reach the application's handler beans, from
+`com.agentclientprotocol.sdk.integration`:
+
+```java
+@Singleton
+class Chat implements AcpSessionUpdateHandler {          // every bean receives every update
+
+    @Override
+    public void onSessionUpdate(AcpSchema.SessionNotification notification) {
+        if (notification.update() instanceof AcpSchema.AgentMessageChunk chunk
+                && chunk.content() instanceof AcpSchema.TextContent text) {
+            System.out.print(text.text());
+        }
+    }
+}
+
+@Singleton
+class Reviewer implements AcpPermissionHandler {         // at most one
+
+    @Override
+    public AcpSchema.RequestPermissionResponse onPermissionRequest(AcpSchema.RequestPermissionRequest request) {
+        AcpSchema.PermissionOption allow = request.options()
+            .stream()
+            .filter(option -> option.kind().equals(AcpSchema.PermissionOptionKind.ALLOW_ONCE))
+            .findFirst()
+            .orElseThrow();
+        return new AcpSchema.RequestPermissionResponse(new AcpSchema.PermissionSelected(allow.optionId()));
+    }
+}
+```
+
+- **Both handlers may block.**
+- **Without an `AcpPermissionHandler` bean, permission requests are refused.** The client selects
+  the agent's first reject option (`reject_once`, else `reject_always`), or answers `cancelled` when
+  it offers none. This applies to every client the integration builds, on every transport; before
+  0.82.0 the client answered `-32601` (method not found). A handler bean and a customizer's
+  permission handler together fail the startup.
+- **`@AcpAgent` alone makes the class a bean** with `acp-micronaut-processor` on the processor path
+  (see [Quick Start](#quick-start)).
+- **An agent compiled elsewhere.** Micronaut writes bean definitions only for the sources it
+  compiles, so the processor maps `@AcpAgent` only there. When the agent class comes from a module
+  built without Micronaut's processors, or from a library jar, import its package on one of the
+  application's own classes; with `acp-micronaut-processor` on the application's processor path, the
+  imported `@AcpAgent` class becomes a singleton bean as well:
+
+  ```java
+  @Import(packages = "com.example.claims.agent")   // io.micronaut.context.annotation.Import
+  public class Application { ... }
+  ```
+- **No client transport.** Setting an `acp.client.transport.*` property as well fails the startup.
+- **Lifecycle.** Closing the context closes the client, stops the agent and closes an `AutoCloseable`
+  agent bean. The end of the in-process connection never closes the context.
+
+### Known issues in 0.82.0
+
+- **HTTP still runs on the SDK's own listener**, on its own port, so Micronaut's own security does not
+  apply to it (see the warning above). The in-process mode is unaffected. A Netty host is planned for
+  a later release.
+- The outbound queues of the stdio transports and the WebSocket client are still unbounded.
 
 ## Agent Settings (`acp.agent.*`)
 
@@ -135,9 +248,9 @@ Micronaut's own server, so that configuration applies automatically, is planned 
 | `acp.agent.request-timeout` | `60s` | agent-to-client requests |
 | `acp.agent.cancel-grace-period` | `60s` | after `session/cancel`, the SDK answers `cancelled` itself; `0s` for never |
 | `acp.agent.max-prompt-duration` | `0s` (none) | a longer prompt is answered `-32800` |
-| `acp.agent.shutdown-on-transport-end` | `true` | close the context when the stdio input ends |
+| `acp.agent.shutdown-on-transport-end` | `true` | stdio only: close the context when the stdio input ends |
 | `acp.agent.shutdown-timeout` | `10s` | how long closing the context waits for a stdio agent (or an `AcpAgentTransport` bean of your own) to close gracefully, before closing it at once |
-| `acp.agent.transport.type` | `stdio` | `stdio`, `http`, or `websocket`, read in any case; an unrecognized value fails startup, naming it |
+| `acp.agent.transport.type` | `stdio` | `stdio`, `http`, `websocket` (the same listener as `http`), or `in-process`, read in any case; an unrecognized value fails startup, naming it |
 | `acp.agent.transport.http.path` | `/acp` | |
 | `acp.agent.transport.http.allowed-origins` | none | browser origins accepted besides `localhost`/`127.0.0.1`/`[::1]`; `*` for any (disables the protection). Any other origin is answered 403, over HTTP and on the WebSocket handshake |
 | `acp.agent.transport.http.max-post-body-size` | SDK default (16 MiB) | e.g. `4MB` |
@@ -164,6 +277,9 @@ facade over that same client (one session on one connection). Setting some other
 `acp.client.transport.*` property alone, such as `.websocket.connect-timeout` or `.stdio.args` with no
 `.stdio.command`, creates no client at all, rather than one that then fails for lacking a transport.
 The client connects when you call `initialize()`, and closes gracefully, once, with the context.
+The `AcpSessionUpdateHandler` and `AcpPermissionHandler` beans of
+[In process](#in-process-the-agent-and-your-own-client) apply to this client too: without a permission
+handler, the agent's permission requests are refused.
 Customize it before it's built with `AcpClientCustomizer` beans, applied in `@Order`:
 
 ```java

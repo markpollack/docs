@@ -147,6 +147,19 @@ read as variations on the same rules rather than three separate designs:
   framework the same start/stop/termination contract. One concrete example: `AcpClientHost` closes a
   client exactly once, bounded by the client's request timeout plus 10 seconds (then closes it at
   once), in all three frameworks, not just the one that happens to be described alongside it.
+- **Client handler beans** (0.82.0): `AcpSessionUpdateHandler` (every bean receives every update) and
+  `AcpPermissionHandler` (at most one; it answers `session/request_permission`) reach every client
+  the three integrations build, on every transport, and may block. An update handler bean replaces
+  the DEBUG-logging default. Without a permission handler bean or a customizer's handler, the client
+  refuses permission requests (`AcpClientHandlers.refuse`); both together fail the startup.
+  **Breaking** for code that calls this layer directly: `AcpClients.async(transport, settings,
+  handlers, customizers)` takes the handler beans before the customizers; pass
+  `AcpClientHandlers.of(updateHandlers, permissionHandlers)`, or `AcpClientHandlers.NONE`.
+- **In process** (0.82.0): `AcpTransportType.IN_PROCESS`, written `in-process` (`parse` reads `-` and
+  `_` alike), serves the agent on one side of an `InMemoryTransportPair` and connects the
+  application's client to the other; see the three framework pages. `AcpAgentSettings.servesHttp()` is
+  true for `http` and `websocket` only, and a client's `transport.type=in-process` fails, naming the
+  agent setting.
 - **Handler executors**: `AcpAgents.builder(..., handlerExecutor)` passes a framework's own executor
   into `AcpAgentSupport.Builder.handlerExecutor`, so annotated handlers run on the framework's threads
   instead of a second pool; see the per-framework "Where handlers run" sections linked above for which

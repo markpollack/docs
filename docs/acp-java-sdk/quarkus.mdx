@@ -36,7 +36,7 @@ image yet.
     <dependency>
         <groupId>com.agentclientprotocol</groupId>
         <artifactId>acp-quarkus</artifactId>
-        <version>0.81.0</version>
+        <version>0.82.0</version>
     </dependency>
 </dependencies>
 ```
@@ -107,13 +107,98 @@ Multi<String> prompt(PromptRequest request) {
 Standard output carries the protocol, so a stdio build sets these defaults, your own settings win:
 `quarkus.log.console.stderr=true`, `quarkus.banner.enabled=false`, `quarkus.http.host-enabled=false`.
 Never print to `System.out`. The application exits when the client closes standard input
-(`quarkus.acp.agent.shutdown-on-transport-end=false` keeps it running).
+(`quarkus.acp.agent.shutdown-on-transport-end=false` keeps it running). As of 0.82.0
+`shutdown-on-transport-end` applies to the stdio transport only: the end of any other transport, an
+`AcpAgentTransport` bean of your own included, never stops the application. When the application
+stops, an `AutoCloseable` agent bean is closed once the agent has stopped, on every transport.
 
 <Warning>
 **`quarkus dev` can't run a stdio agent**, because dev mode owns the terminal's standard input for its
 own interactive commands. Develop a stdio agent in tests (an application bean of type
-`AcpAgentTransport`, such as `acp-test`'s in-memory one, replaces stdio) or over HTTP instead.
+`AcpAgentTransport` replaces stdio), over HTTP, or [in process](#in-process-the-agent-and-your-own-client) instead.
 </Warning>
+
+## In process: the agent and your own client
+
+New in 0.82.0. An application that drives its own agent, such as a REST endpoint that answers by
+prompting it, serves it in the same JVM with one build-time property, with no process and no port:
+
+```properties
+quarkus.acp.agent.transport.type=in-process
+```
+
+The extension serves the `@AcpAgent` bean on one side of an `InMemoryTransportPair` and connects the
+application's `AcpSyncClient` and `AcpAsyncClient` to the other, with the `quarkus.acp.client.*`
+timeouts and capabilities, and initializes the client at startup, once the agent has started. Its
+startup observer runs early, so your own `StartupEvent` observers find the client ready. The Quarkus
+HTTP server, banner and console logging stay as they are. Inject the client and open sessions; the
+application writes no transport, pair, client or lifecycle code:
+
+```java
+@Path("/claims")
+public class ClaimsResource {
+
+    @Inject
+    AcpSyncClient client;
+
+    @POST
+    public AcpSchema.StopReason review(String claim) {
+        String sessionId = client.newSession(new AcpSchema.NewSessionRequest("/claims", List.of())).sessionId();
+        return client.prompt(new AcpSchema.PromptRequest(sessionId, List.of(new AcpSchema.TextContent(claim))))
+            .stopReason();
+    }
+}
+```
+
+The agent's updates and permission requests reach the application's handler beans, from
+`com.agentclientprotocol.sdk.integration`:
+
+```java
+@Singleton
+class Chat implements AcpSessionUpdateHandler {          // every bean receives every update
+
+    @Override
+    public void onSessionUpdate(AcpSchema.SessionNotification notification) {
+        if (notification.update() instanceof AcpSchema.AgentMessageChunk chunk
+                && chunk.content() instanceof AcpSchema.TextContent text) {
+            System.out.print(text.text());
+        }
+    }
+}
+
+@Singleton
+class Reviewer implements AcpPermissionHandler {         // at most one
+
+    @Override
+    public AcpSchema.RequestPermissionResponse onPermissionRequest(AcpSchema.RequestPermissionRequest request) {
+        AcpSchema.PermissionOption allow = request.options()
+            .stream()
+            .filter(option -> option.kind().equals(AcpSchema.PermissionOptionKind.ALLOW_ONCE))
+            .findFirst()
+            .orElseThrow();
+        return new AcpSchema.RequestPermissionResponse(new AcpSchema.PermissionSelected(allow.optionId()));
+    }
+}
+```
+
+- **Both handlers may block.**
+- **Without an `AcpPermissionHandler` bean, permission requests are refused.** The client selects
+  the agent's first reject option (`reject_once`, else `reject_always`), or answers `cancelled` when
+  it offers none. This applies to every client the extension builds, on every transport; before
+  0.82.0 the client answered `-32601` (method not found). A handler bean and a customizer's
+  permission handler together fail the startup.
+- **`@AcpAgent` alone makes the class a bean**, as it always has in Quarkus.
+- **No client transport.** Setting a `quarkus.acp.client.transport.*` property as well fails the
+  startup.
+- **Lifecycle.** When the application stops, the agent stops, the client closes and an
+  `AutoCloseable` agent bean is closed. The end of the in-process connection never stops the
+  application.
+- **Breaking, for code that uses the extension's internals:** `AcpStdioAgentHost` and
+  `AcpHttpAgentHost` now take CDI `Instance`s of the client and the assembly.
+
+### Known issues in 0.82.0
+
+- The outbound queues of the stdio transports and the WebSocket client are still unbounded.
 
 ## Over HTTP and WebSocket: Quarkus's own server
 
@@ -185,7 +270,9 @@ class Updates implements AcpClientCustomizer {        // optional; @Priority ord
 ```
 
 The client beans are created when first injected and closed when the application stops; a bean of
-your own of the same type replaces each.
+your own of the same type replaces each. The `AcpSessionUpdateHandler` and `AcpPermissionHandler`
+beans of [In process](#in-process-the-agent-and-your-own-client) apply to this client too: without a
+permission handler, the agent's permission requests are refused.
 
 <Note>
 Client callbacks run on SDK threads, not on a Vert.x context. From a `Uni` built over a client call,
@@ -199,7 +286,7 @@ Build time (fixed when the application is built):
 | Property | Default | |
 |---|---|---|
 | `quarkus.acp.agent.enabled` | `true` | serve the `@AcpAgent` bean; off, it's an ordinary CDI bean, no agent transport starts, and a second `@AcpAgent` class is no longer a build error |
-| `quarkus.acp.agent.transport.type` | `stdio` | `stdio`, `http`, or `websocket` (the last two mean the same: Streamable HTTP and WebSocket on the Quarkus HTTP server) |
+| `quarkus.acp.agent.transport.type` | `stdio` | `stdio`, `http`, `websocket` (the last two mean the same: Streamable HTTP and WebSocket on the Quarkus HTTP server), or `in-process` (the application's own client; see [In process](#in-process-the-agent-and-your-own-client)) |
 | `quarkus.acp.agent.transport.http.path` | `/acp` | endpoint path (Streamable HTTP and WebSocket), relative to `quarkus.http.root-path` |
 | `quarkus.acp.agent.transport.http.allowed-origins` | none | browser origins accepted besides `localhost`/`127.0.0.1`/`[::1]`; `*` for any (disables the protection). Any other origin is answered 403, over HTTP and on the WebSocket handshake. There's no separate host property: the agent is served on Quarkus's own HTTP server, so it keeps Quarkus's own `quarkus.http.host` |
 
@@ -211,7 +298,7 @@ Run time:
 | `quarkus.acp.agent.request-timeout` | SDK default | agent requests to the client |
 | `quarkus.acp.agent.cancel-grace-period` | SDK default | |
 | `quarkus.acp.agent.max-prompt-duration` | none | |
-| `quarkus.acp.agent.shutdown-on-transport-end` | `true` | stdio: exit when input ends |
+| `quarkus.acp.agent.shutdown-on-transport-end` | `true` | stdio only: exit when input ends |
 | `quarkus.acp.agent.transport.http.max-post-body-size` | `16M` | POST body and WebSocket message |
 | `quarkus.acp.agent.transport.http.keep-alive-interval` | `15s` | |
 | `quarkus.acp.agent.transport.http.mailbox-capacity` | `1024` | |

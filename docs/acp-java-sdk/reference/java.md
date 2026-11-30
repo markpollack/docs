@@ -10,7 +10,7 @@ Complete API reference for the ACP Java SDK, covering client, agent (all three s
 
 ## Installation
 
-### Maven (0.81.0 — stable)
+### Maven (0.82.0 — stable)
 
 Core SDK (client + sync/async agent APIs). From 0.18.0, `acp-core` contains no JSON implementation; add one JSON module next to it:
 
@@ -18,13 +18,13 @@ Core SDK (client + sync/async agent APIs). From 0.18.0, `acp-core` contains no J
 <dependency>
     <groupId>com.agentclientprotocol</groupId>
     <artifactId>acp-core</artifactId>
-    <version>0.81.0</version>
+    <version>0.82.0</version>
 </dependency>
 <!-- Jackson 2 (com.fasterxml.jackson.databind) -->
 <dependency>
     <groupId>com.agentclientprotocol</groupId>
     <artifactId>acp-json-jackson2</artifactId>
-    <version>0.81.0</version>
+    <version>0.82.0</version>
 </dependency>
 ```
 
@@ -36,7 +36,7 @@ Annotation-based agent support (includes `acp-core` and `acp-json-jackson2` tran
 <dependency>
     <groupId>com.agentclientprotocol</groupId>
     <artifactId>acp-agent-support</artifactId>
-    <version>0.81.0</version>
+    <version>0.82.0</version>
 </dependency>
 ```
 
@@ -46,7 +46,7 @@ Test utilities:
 <dependency>
     <groupId>com.agentclientprotocol</groupId>
     <artifactId>acp-test</artifactId>
-    <version>0.81.0</version>
+    <version>0.82.0</version>
     <scope>test</scope>
 </dependency>
 ```
@@ -57,7 +57,7 @@ Streamable HTTP and WebSocket server transport for remote agents:
 <dependency>
     <groupId>com.agentclientprotocol</groupId>
     <artifactId>acp-streamable-http-jetty</artifactId>
-    <version>0.81.0</version>
+    <version>0.82.0</version>
 </dependency>
 ```
 
@@ -67,27 +67,27 @@ Streamable HTTP and WebSocket server transport for remote agents:
 
 ```groovy
 // build.gradle
-implementation 'com.agentclientprotocol:acp-core:0.81.0'
-implementation 'com.agentclientprotocol:acp-json-jackson2:0.81.0' // or acp-json-jackson3
+implementation 'com.agentclientprotocol:acp-core:0.82.0'
+implementation 'com.agentclientprotocol:acp-json-jackson2:0.82.0' // or acp-json-jackson3
 
 // Optional modules
-implementation 'com.agentclientprotocol:acp-agent-support:0.81.0'
-implementation 'com.agentclientprotocol:acp-streamable-http-jetty:0.81.0'
-testImplementation 'com.agentclientprotocol:acp-test:0.81.0'
+implementation 'com.agentclientprotocol:acp-agent-support:0.82.0'
+implementation 'com.agentclientprotocol:acp-streamable-http-jetty:0.82.0'
+testImplementation 'com.agentclientprotocol:acp-test:0.82.0'
 ```
 
 ```kotlin
 // build.gradle.kts
-implementation("com.agentclientprotocol:acp-core:0.81.0")
-implementation("com.agentclientprotocol:acp-json-jackson2:0.81.0") // or acp-json-jackson3
+implementation("com.agentclientprotocol:acp-core:0.82.0")
+implementation("com.agentclientprotocol:acp-json-jackson2:0.82.0") // or acp-json-jackson3
 
 // Optional modules
-implementation("com.agentclientprotocol:acp-agent-support:0.81.0")
-implementation("com.agentclientprotocol:acp-streamable-http-jetty:0.81.0")
-testImplementation("com.agentclientprotocol:acp-test:0.81.0")
+implementation("com.agentclientprotocol:acp-agent-support:0.82.0")
+implementation("com.agentclientprotocol:acp-streamable-http-jetty:0.82.0")
+testImplementation("com.agentclientprotocol:acp-test:0.82.0")
 ```
 
-### Snapshot (0.82.0-SNAPSHOT)
+### Snapshot (0.83.0-SNAPSHOT, from main)
 
 For unreleased features, add the snapshot repository and use the snapshot version:
 
@@ -102,7 +102,7 @@ For unreleased features, add the snapshot repository and use the snapshot versio
 </repositories>
 ```
 
-Then use `0.82.0-SNAPSHOT` in place of `0.81.0` in your dependencies.
+Then use `0.83.0-SNAPSHOT` in place of `0.82.0` in your dependencies. As of 2026-11-30 the snapshot repository does not have `0.83.0-SNAPSHOT` yet: its newest is `0.82.0-SNAPSHOT`, which predates the 0.82.0 release, so wait for `0.83.0-SNAPSHOT` to appear.
 
 ---
 
@@ -897,7 +897,7 @@ IntelliJ users can configure the *Unstable API Usage* inspection (*Settings > In
 | **Stdio** | `StdioAcpClientTransport` | `StdioAcpAgentTransport` | acp-core |
 | **Streamable HTTP** | `StreamableHttpAcpClientTransport` | `StreamableHttpAcpAgentTransport` or `StreamableHttpAcpServlet` | acp-core / acp-streamable-http-jetty |
 | **WebSocket** | `WebSocketAcpClientTransport` | `StreamableHttpAcpAgentTransport` (upgrade on the same path) | acp-core / acp-streamable-http-jetty |
-| **In-Memory** | via `InMemoryTransportPair` | via `InMemoryTransportPair` | acp-test |
+| **In-Memory** | via `InMemoryTransportPair` | via `InMemoryTransportPair` | acp-core (since 0.82.0; was acp-test) |
 
 ### Stdio Transport
 
@@ -962,10 +962,14 @@ var transport = new WebSocketAcpClientTransport(
 
 ### In-Memory Transport
 
-For testing. No subprocess or network I/O.
+A client and an agent in the same JVM, with no subprocess or network I/O: for tests, or an application
+that drives its own agent. Since 0.82.0 it is in `acp-core`
+(`com.agentclientprotocol.sdk.agent.transport.InMemoryTransportPair`); the `acp-test` class
+`com.agentclientprotocol.sdk.test.InMemoryTransportPair` is removed. In a framework application, set
+`transport.type=in-process` instead of building a pair.
 
 ```java
-var pair = InMemoryTransportPair.create();
+var pair = InMemoryTransportPair.create();   // or create(jsonMapper)
 // pair.clientTransport() — for client
 // pair.agentTransport() — for agent
 // pair.closeGracefully() — cleanup
@@ -1022,7 +1026,9 @@ Throw `AcpProtocolException` from handlers to send structured errors to clients:
 
 ## Test Utilities
 
-The `acp-test` module provides utilities for testing without subprocesses.
+The `acp-test` module provides `MockAcpAgent` and `MockAcpClient`, scripted peers for testing without
+subprocesses; it brings `acp-core` and `acp-json-jackson2`. The in-memory pair they run on is in
+`acp-core` since 0.82.0.
 
 ### `InMemoryTransportPair`
 
@@ -1062,18 +1068,20 @@ pair.closeGracefully().block();
 | `com.agentclientprotocol.sdk.annotation` | Agent annotations (`@AcpAgent`, `@Prompt`, etc.) |
 | `com.agentclientprotocol.sdk.capabilities` | Capability negotiation (`NegotiatedCapabilities`) |
 | `com.agentclientprotocol.sdk.error` | Exceptions (`AcpProtocolException`, `AcpCapabilityException`) |
-| `com.agentclientprotocol.sdk.test` | Test utilities (`InMemoryTransportPair`) |
+| `com.agentclientprotocol.sdk.agent.transport` | Agent transports, and the in-process `InMemoryTransportPair` (since 0.82.0) |
+| `com.agentclientprotocol.sdk.integration` | Framework-neutral integration: `AcpClientCustomizer`, `AcpTransportType`, and the `AcpSessionUpdateHandler` and `AcpPermissionHandler` beans |
+| `com.agentclientprotocol.sdk.test` | Test utilities (`MockAcpAgent`, `MockAcpClient`) |
 
 ## Maven Artifacts
 
 | Artifact | Description |
 |----------|-------------|
-| `acp-core` | Client and Agent SDKs, stdio, WebSocket, and Streamable HTTP client transports; needs one JSON module |
+| `acp-core` | Client and Agent SDKs, stdio, WebSocket, and Streamable HTTP client transports, and the in-process `InMemoryTransportPair`; needs one JSON module |
 | `acp-json-jackson2` | JSON implementation on Jackson 2 (`JacksonAcpJsonMapper`); brought in by the transport and agent-support modules |
 | `acp-json-jackson3` | JSON implementation on Jackson 3 (`Jackson3AcpJsonMapper`) |
 | `acp-annotations` | `@AcpAgent`, `@Prompt`, and other annotations |
 | `acp-agent-support` | Annotation-based agent runtime (includes acp-annotations + acp-core) |
-| `acp-test` | In-memory transport and test utilities |
+| `acp-test` | Test utilities: `MockAcpAgent` and `MockAcpClient` |
 | `acp-streamable-http-jetty` | Jetty-based Streamable HTTP and WebSocket agent transport, and the mountable `StreamableHttpAcpServlet` |
 
 `acp-websocket-jetty` (single-client WebSocket agent transport) is **removed in 0.80.0**; it is not a dependable artifact as of this release. See the [0.80.0 migration guide](/docs/acp-java-sdk/migration-0.80).

@@ -178,6 +178,12 @@ Every code in 0.80.0 matches the ACP v1 schema exactly; nothing is this SDK's ow
 | `-32000` | `AUTHENTICATION_REQUIRED` | The peer must authenticate before this call succeeds |
 | `-32800` | `REQUEST_CANCELLED` | A request ended via `$/cancel_request`, the cancel grace period, or `maxPromptDuration`; or a handler answered it with a `CancellationException`, an interrupt, or an `AcpProtocolException` of this code itself |
 
+As of 0.82.0, a client built by the Spring Boot, Micronaut or Quarkus integration no longer answers
+`session/request_permission` with `-32601` when it has no permission handler: it refuses the request,
+selecting the agent's first reject option (`reject_once`, else `reject_always`), or answers
+`cancelled` when the agent offers none. See
+[Spring Boot: In process](/docs/acp-java-sdk/autoconfig#in-process-the-agent-and-your-own-client).
+
 All seven live on `AcpErrorCodes` as `int` constants; throw `AcpProtocolException` with one of them
 from a handler, and compare `AcpError.getCode()` against them as a caller.
 

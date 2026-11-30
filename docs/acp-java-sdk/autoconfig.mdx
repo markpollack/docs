@@ -24,7 +24,7 @@ Add the starter dependency:
 <dependency>
     <groupId>com.agentclientprotocol</groupId>
     <artifactId>acp-spring-boot-starter</artifactId>
-    <version>0.81.0</version>
+    <version>0.82.0</version>
 </dependency>
 ```
 
@@ -57,7 +57,9 @@ public class MyService {
 
 ### Agent
 
-Annotate a Spring bean with `@AcpAgent` and add handler methods:
+Annotate a class with `@AcpAgent` and add handler methods. As of 0.82.0, `@AcpAgent` alone makes a
+class in the application's packages (those of its `@SpringBootApplication`) a bean; `@Component`
+is still accepted:
 
 ```java
 @Component
@@ -89,10 +91,12 @@ spring.main.banner-mode=off
 spring.main.keep-alive=true
 ```
 
-A stdio agent now exits on its own when its client closes the agent's input: the autoconfiguration
-closes the application context once the transport ends, which ends `spring.main.keep-alive` with it.
-Set `spring.acp.agent.shutdown-on-transport-end=false` to keep the old behavior, where the agent
-stays up after its transport ends.
+A stdio agent exits on its own when its client closes the agent's input: the autoconfiguration
+closes the application context once the stdio transport ends, which ends `spring.main.keep-alive`
+with it. Set `spring.acp.agent.shutdown-on-transport-end=false` to keep the agent up after its
+transport ends. As of 0.82.0 this applies to stdio only: the end of any other transport, an
+`AcpAgentTransport` bean of your own included, never closes the context, so an application that
+relied on that to stop must stop itself.
 
 ## Configuration Properties
 
@@ -135,8 +139,8 @@ running alongside it.
 | `spring.acp.agent.cancel-grace-period` | unset, follows the SDK's own default (`60s`) | After `session/cancel`, how long a `@Prompt` method has to return before the agent answers the prompt `cancelled` itself; `0s` for never |
 | `spring.acp.agent.max-prompt-duration` | unset (no limit) | A longer-running prompt is answered error `-32800` |
 | `spring.acp.agent.handler-executor` | unset | The name of an `Executor` bean the agent's handler methods run on, or `none` for the SDK's own pool. See [Where handlers run](#where-handlers-run) |
-| `spring.acp.agent.shutdown-on-transport-end` | `true` | Close the application context when the agent's transport ends; for stdio, when the client closes the agent's input, so the process exits |
-| `spring.acp.agent.transport.type` | `stdio` | `stdio`, `http`, or `websocket` (the last two mean the same thing; WebSocket upgrades are taken only outside a servlet web application, where the SDK's own listener serves them, never on the servlet mounted in one) |
+| `spring.acp.agent.shutdown-on-transport-end` | `true` | Stdio only: close the application context when the client closes the agent's input, so the process exits. The end of any other transport never closes it |
+| `spring.acp.agent.transport.type` | `stdio` | `stdio`, `http`, `websocket`, or `in-process` (`-` and `_` read alike). `http` and `websocket` mean the same thing; WebSocket upgrades are taken only outside a servlet web application, where the SDK's own listener serves them, never on the servlet mounted in one. `in-process`: see [In process](#in-process-the-agent-and-your-own-client) |
 | `spring.acp.agent.transport.http.path` | `/acp` | Endpoint path |
 | `spring.acp.agent.transport.http.max-post-body-size` | `16MB` | Largest inbound message (POST body or WebSocket text message) |
 | `spring.acp.agent.transport.http.keep-alive-interval` | `15s` | Interval between SSE keep-alive comments; `0` disables them |
@@ -176,8 +180,97 @@ fails at startup instead of silently picking one: "Several ACP client transports
 property set.
 </Note>
 
-The agent defaults to stdio transport. Set `spring.acp.agent.enabled=false` to disable, or
-`spring.acp.agent.transport.type=http` to serve it remotely; see below.
+The agent defaults to stdio transport. Set `spring.acp.agent.enabled=false` to disable,
+`spring.acp.agent.transport.type=http` to serve it remotely (see below), or `in-process` to drive it
+from the application itself.
+
+## In process: the agent and your own client
+
+New in 0.82.0. An application that drives its own agent, such as a web endpoint that answers by
+prompting it, serves the agent in the same JVM with one property, with no process and no port:
+
+```properties
+spring.acp.agent.transport.type=in-process
+```
+
+The starter serves the `@AcpAgent` on one side of an `InMemoryTransportPair` and connects the
+application's `AcpSyncClient` and `AcpAsyncClient` to the other. The client gets the
+`spring.acp.client.*` timeouts and capabilities, and the starter initializes it once the agent has
+started, so inject it and open sessions. The application writes no transport, pair, client or
+lifecycle code:
+
+```java
+@RestController
+class ClaimsController {
+
+    private final AcpSyncClient client;
+
+    ClaimsController(AcpSyncClient client) {
+        this.client = client;
+    }
+
+    @PostMapping("/claims/review")
+    StopReason review(@RequestBody String claim) {
+        String sessionId = client.newSession(new NewSessionRequest("/claims", List.of())).sessionId();
+        return client.prompt(new PromptRequest(sessionId, List.of(new TextContent(claim)))).stopReason();
+    }
+}
+```
+
+The agent needs no `@Component`: every `@AcpAgent` class in the application's packages is a bean,
+constructed with its dependencies injected. The agent's updates and permission requests reach the
+application's handler beans, from `com.agentclientprotocol.sdk.integration`:
+
+```java
+@Component
+class Chat implements AcpSessionUpdateHandler {          // every bean receives every update
+
+    @Override
+    public void onSessionUpdate(AcpSchema.SessionNotification notification) {
+        if (notification.update() instanceof AcpSchema.AgentMessageChunk chunk
+                && chunk.content() instanceof AcpSchema.TextContent text) {
+            System.out.print(text.text());
+        }
+    }
+}
+
+@Component
+class Reviewer implements AcpPermissionHandler {         // at most one
+
+    @Override
+    public AcpSchema.RequestPermissionResponse onPermissionRequest(AcpSchema.RequestPermissionRequest request) {
+        AcpSchema.PermissionOption allow = request.options()
+            .stream()
+            .filter(option -> option.kind().equals(AcpSchema.PermissionOptionKind.ALLOW_ONCE))
+            .findFirst()
+            .orElseThrow();
+        return new AcpSchema.RequestPermissionResponse(new AcpSchema.PermissionSelected(allow.optionId()));
+    }
+}
+```
+
+- **Both handlers may block.**
+- **Without an `AcpPermissionHandler` bean, permission requests are refused.** The client selects
+  the agent's first reject option (`reject_once`, else `reject_always`), or answers `cancelled` when
+  it offers none. This applies to every client the starter builds, on every transport; before 0.82.0
+  the client answered `-32601` (method not found). An `AcpClientCustomizer` that registers its own
+  permission handler replaces the refusal; a handler bean and a customizer's handler together fail
+  the startup.
+- **One agent.** Several `@AcpAgent` classes in the application's packages fail the startup ("Found 2
+  @AcpAgent beans"), including when one of them was a bean of its own before 0.82.0: keep one, or
+  exclude `AcpAgentScanAutoConfiguration` and declare the agent yourself.
+- **No client transport.** Setting a `spring.acp.client.transport.*` property as well fails the
+  startup, since the application's client is the in-process one.
+- **Lifecycle.** When the context closes, the agent stops, the client closes, and an `AutoCloseable`
+  agent bean is closed. The end of the in-process connection never closes the context:
+  `shutdown-on-transport-end` applies to stdio only.
+
+### Known issues in 0.82.0
+
+- **Spring WebFlux on Jetty:** Jetty's connection idle timeout still closes an ACP WebSocket after
+  30 seconds without traffic. Set `server.jetty.connection-idle-timeout` (for example `30m`), or use
+  Reactor Netty, the default for WebFlux.
+- The outbound queues of the stdio transports and the WebSocket client are still unbounded.
 
 ## Remote Agents over Streamable HTTP
 
@@ -372,6 +465,9 @@ on `com.agentclientprotocol.sdk.client.transport.agent-stderr`; silence it with
 `logging.level.com.agentclientprotocol.sdk.client.transport.agent-stderr=WARN`.
 
 ## Overriding Beans
+
+`AcpSessionUpdateHandler` and `AcpPermissionHandler` beans apply to every client the starter builds,
+on every transport, not only in process.
 
 All auto-configured beans back off when you provide your own. Define a custom `AcpClientTransport`, `AcpSyncClient`, `AcpAsyncClient`, `AcpAgentTransport`, `AcpAgentFactory`, `StreamableHttpAcpAgentTransport`, or `acpServletRegistration` bean and the autoconfiguration will use yours instead.
 

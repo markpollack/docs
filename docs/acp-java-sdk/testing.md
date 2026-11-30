@@ -1,23 +1,40 @@
 ---
 title: "Testing"
 sidebarTitle: "Testing"
-description: "acp-test: InMemoryTransportPair, MockAcpAgent, MockAcpClient, and the deterministic-agent pattern behind the new 0.80.0 tutorial modules"
+description: "InMemoryTransportPair (acp-core), MockAcpAgent and MockAcpClient (acp-test), and the deterministic-agent pattern behind the tutorial modules"
 ---
 
-`acp-test` gives you a client and an agent that talk to each other without a subprocess, a socket, or
-a real LLM in the loop, so unit-style tests (and several tutorial modules) run in milliseconds and
-produce the same result every time.
+`InMemoryTransportPair` and `acp-test` give you a client and an agent that talk to each other without
+a subprocess, a socket, or a real LLM in the loop, so unit-style tests (and several tutorial modules)
+run in milliseconds and produce the same result every time. `acp-test` brings `acp-core` and
+`acp-json-jackson2`.
 
 ## `InMemoryTransportPair`: two transports, no process
 
+As of 0.82.0, `InMemoryTransportPair` is a supported transport in `acp-core`, in package
+`com.agentclientprotocol.sdk.agent.transport`. The `acp-test` class of the same name,
+`com.agentclientprotocol.sdk.test.InMemoryTransportPair`, is removed: change the import; its methods
+are all kept, and `create(AcpJsonMapper)` is new. `acp-test` keeps `MockAcpAgent` and `MockAcpClient`. An application that
+connects its own client to its own agent sets `transport.type=in-process` in its framework
+integration instead ([Spring Boot](/docs/acp-java-sdk/autoconfig#in-process-the-agent-and-your-own-client),
+[Micronaut](/docs/acp-java-sdk/micronaut#in-process-the-agent-and-your-own-client),
+[Quarkus](/docs/acp-java-sdk/quarkus#in-process-the-agent-and-your-own-client)) and needs no pair code.
+
 ```java
+import com.agentclientprotocol.sdk.agent.transport.InMemoryTransportPair;
+
 var pair = InMemoryTransportPair.create();
 AcpAsyncClient client = ... AcpClient.async(pair.clientTransport()) ...
 AcpAsyncAgent agent = ... AcpAgent.async(pair.agentTransport()) ...
 ```
 
 `clientTransport()` and `agentTransport()` are linked in memory: whatever one side sends, the other
-receives, with no serialization round trip and no network or process boundary. This is what
+receives as `AcpSchema` objects, in order, from any number of sending threads, with no serialization
+round trip and no network or process boundary. `create()` takes the JSON mapper from the classpath
+once for the pair; `create(AcpJsonMapper)` takes one you configure. Closing either side, either
+transport or the pair ends the connection for both: the client fails requests still waiting for the
+agent at once rather than at their timeout, and a send after the end fails with
+`AcpConnectionException`. This is what
 [Module 39](/docs/acp-java-sdk/tutorial/39-forward-compatibility) uses to run a "newer" agent against
 a real client in the same JVM.
 

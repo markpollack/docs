@@ -51,7 +51,7 @@ String summary = json.get("summary").asText();
 ```
 
 <Warning>
-**Provider support varies.** JSON schema structured output is currently supported by the **Claude** provider. Codex and Gemini may return free-form text even when a schema is configured. Check the provider-specific reference pages for current support.
+**Provider support varies.** JSON schema structured output is currently supported by the **Claude** provider. Codex may return free-form text even when a schema is configured. Check the provider-specific reference pages for current support.
 </Warning>
 
 ## Provider-Specific Details
@@ -60,4 +60,3 @@ String summary = json.get("summary").asText();
 |----------|-------------------|---------------|
 | Claude | JSON Schema via `json-schema` property | [Claude Reference](/docs/agent-client/reference/claude-reference#structured-output) |
 | Codex | Not currently supported | — |
-| Gemini | Not currently supported | — |

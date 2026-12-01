@@ -11,7 +11,6 @@ sidebarTitle: "Getting Started"
 - A CLI agent installed and authenticated:
   - **Claude**: `claude auth login` ([install guide](https://docs.anthropic.com/en/docs/claude-code))
   - **Codex**: `export OPENAI_API_KEY=sk-...` ([install guide](https://github.com/openai/codex))
-  - **Gemini**: `export GEMINI_API_KEY=...` ([install guide](https://github.com/google-gemini/gemini-cli))
 
 ## 1. Add the Dependency
 
@@ -32,15 +31,6 @@ Pick your provider. You need the agent model module for your provider:
     <dependency>
         <groupId>io.github.markpollack</groupId>
         <artifactId>agent-codex</artifactId>
-        <version>0.32.0</version>
-    </dependency>
-    ```
-  </Tab>
-  <Tab title="Gemini">
-    ```xml
-    <dependency>
-        <groupId>io.github.markpollack</groupId>
-        <artifactId>agent-gemini</artifactId>
         <version>0.32.0</version>
     </dependency>
     ```
@@ -97,35 +87,6 @@ No Spring Boot required. Build a model, create a client, run a goal:
 
             CodexAgentModel model = new CodexAgentModel(
                 CodexClient.create(), options, null
-            );
-
-            AgentClient client = AgentClient.create(model);
-            AgentClientResponse response = client.run(
-                "Create a file named hello.txt with 'Hello from Agent Client!'"
-            );
-
-            System.out.println("Success: " + response.isSuccessful());
-        }
-    }
-    ```
-  </Tab>
-  <Tab title="Gemini">
-    ```java
-    import io.github.markpollack.agents.client.AgentClient;
-    import io.github.markpollack.agents.client.AgentClientResponse;
-    import io.github.markpollack.agents.gemini.GeminiAgentModel;
-    import io.github.markpollack.agents.gemini.GeminiAgentOptions;
-    import io.github.markpollack.agents.geminisdk.GeminiClient;
-
-    public class HelloAgent {
-        public static void main(String[] args) {
-            GeminiAgentOptions options = GeminiAgentOptions.builder()
-                .model("gemini-2.5-flash")
-                .yolo(true)
-                .build();
-
-            GeminiAgentModel model = new GeminiAgentModel(
-                GeminiClient.create(), options, null
             );
 
             AgentClient client = AgentClient.create(model);

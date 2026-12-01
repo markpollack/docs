@@ -6,7 +6,7 @@ sidebarTitle: "Portable Options"
 
 ## AgentOptions
 
-`AgentOptions` is the portable interface that all provider-specific options extend. It defines the common surface that works identically across Claude, Codex, and Gemini.
+`AgentOptions` is the portable interface that all provider-specific options extend. It defines the common surface that works identically across Claude and Codex.
 
 ```java
 public interface AgentOptions {
@@ -73,11 +73,11 @@ Options that don't meet the rubric remain in the provider-specific namespace ind
 
 ### Current Portable Options
 
-| Option | Claude | Codex | Gemini | Status |
-|--------|--------|-------|--------|--------|
-| `model` | `claude-sonnet-4-5` | `gpt-5-codex` | `gemini-2.5-flash` | Portable |
-| `timeout` | 5m | 5m | 5m | Portable |
-| `effort` | `--effort` | `model_reasoning_effort` | ignored (no effort knob) | Portable (`low`/`medium`/`high`; native ranges are wider) |
+| Option | Claude | Codex | Status |
+|--------|--------|-------|--------|
+| `model` | `claude-sonnet-4-5` | `gpt-5-codex` | Portable |
+| `timeout` | 5m | 5m | Portable |
+| `effort` | `--effort` | `model_reasoning_effort` | Portable (`low`/`medium`/`high`; native ranges are wider) |
 
 ### Provider-Specific (Not Promoted)
 
@@ -85,19 +85,15 @@ Options that don't meet the rubric remain in the provider-specific namespace ind
 |--------|----------|-----------------|
 | `skipGitCheck` | Codex | Only Codex has a git directory gate |
 | `maxThinkingTokens` | Claude | Claude-specific extended thinking |
-| `yolo` | Claude, Gemini | Codex uses `fullAuto` — different semantics |
-| `temperature` | Gemini | Not exposed by Claude/Codex CLIs |
+| `yolo` | Claude | Codex uses `fullAuto` — different semantics |
 
 ## Provider Reference Pages
 
-<CardGroup cols={3}>
+<CardGroup cols={2}>
   <Card title="Claude" icon="terminal" href="/docs/agent-client/reference/claude-reference">
     18 properties — `agent-client.claude.*`
   </Card>
   <Card title="Codex" icon="code" href="/docs/agent-client/reference/codex-reference">
     6 properties — `agent-client.codex.*`
-  </Card>
-  <Card title="Gemini" icon="sparkles" href="/docs/agent-client/reference/gemini-reference">
-    6 properties — `agent-client.gemini.*`
   </Card>
 </CardGroup>

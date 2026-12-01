@@ -4,6 +4,10 @@
   "name": "Pollack AI Lab",
   "redirects": [
     {
+      "source": "/docs/agent-client/reference/gemini-reference",
+      "destination": "/docs/agent-client/reference/antigravity-reference"
+    },
+    {
       "source": "/projects/spring-ai-a2a",
       "destination": "/projects/index"
     },
@@ -202,7 +206,6 @@
                       "docs/agent-client/reference/portable-options",
                       "docs/agent-client/reference/claude-reference",
                       "docs/agent-client/reference/codex-reference",
-                      "docs/agent-client/reference/gemini-reference",
                       "docs/agent-client/reference/grok-reference",
                       "docs/agent-client/reference/antigravity-reference",
                       "docs/agent-client/reference/sessions",

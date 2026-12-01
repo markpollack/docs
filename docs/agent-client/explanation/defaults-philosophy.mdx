@@ -12,7 +12,6 @@ Each agentic CLI has its own safety controls with different defaults. Without co
 |----------|----------------|-------------------|-------------|
 | Claude Code | `yolo=true` | Works | Yes |
 | Codex | `fullAuto=true` | **Blocked** by `skipGitCheck` | **No** |
-| Gemini CLI | `yolo=true` | Works | Yes |
 
 A user switching from Claude to Codex hits a wall on the simplest task — "create a file" — with no obvious fix.
 
@@ -39,7 +38,6 @@ public enum AgentClientMode {
     |----------|--------|
     | Codex | `skipGitCheck=true` — works in any directory |
     | Claude | No change (already permissive) |
-    | Gemini | No change (already permissive) |
   </Tab>
   <Tab title="STRICT">
     Conservative defaults for production environments:
@@ -48,7 +46,6 @@ public enum AgentClientMode {
     |----------|--------|
     | Codex | `skipGitCheck=false` — requires git repository |
     | Claude | No change currently |
-    | Gemini | No change currently |
   </Tab>
 </Tabs>
 
@@ -91,7 +88,7 @@ If you set `mode: strict` expecting it to enforce all safety controls, audit you
 
 ### SDK Layer Stays Neutral
 
-The mode system operates at the **agent-models** layer, not the SDK layer. Provider SDKs (`codex-cli-sdk`, `claude-agent-sdk`, `gemini-cli-sdk`) always reflect their CLI's native defaults. Direct SDK consumers are never affected by `AgentClientMode`.
+The mode system operates at the **agent-models** layer, not the SDK layer. Provider SDKs (`codex-cli-sdk`, `claude-agent-sdk`) always reflect their CLI's native defaults. Direct SDK consumers are never affected by `AgentClientMode`.
 
 This means:
 - `ExecuteOptions.builder().build()` → `skipGitCheck=false` (Codex CLI native default)

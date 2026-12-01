@@ -1,6 +1,6 @@
 ---
 title: "Switching Providers"
-description: "How to run the same agent task with Claude, Codex, or Gemini using Maven profiles"
+description: "How to run the same agent task with Claude or Codex using Maven profiles"
 sidebarTitle: "Switching Providers"
 ---
 
@@ -39,16 +39,6 @@ Define one Maven profile per provider. Each profile puts a different starter on 
             </dependency>
         </dependencies>
     </profile>
-    <profile>
-        <id>gemini</id>
-        <dependencies>
-            <dependency>
-                <groupId>io.github.markpollack</groupId>
-                <artifactId>agent-starter-gemini</artifactId>
-                <version>${agent-client.version}</version>
-            </dependency>
-        </dependencies>
-    </profile>
 </profiles>
 ```
 
@@ -73,14 +63,6 @@ Create profile-specific YAML files alongside your main `application.yml`:
         full-auto: true
     ```
   </Tab>
-  <Tab title="application-gemini.yml">
-    ```yaml
-    agent-client:
-      gemini:
-        model: gemini-2.5-flash
-        yolo: true
-    ```
-  </Tab>
 </Tabs>
 
 Activate the matching Spring profile in your main `application.yml`:
@@ -100,10 +82,6 @@ spring:
 # Codex
 ./mvnw spring-boot:run -Pcodex -P'!claude' \
   -Dspring-boot.run.arguments="--spring.profiles.active=codex"
-
-# Gemini
-./mvnw spring-boot:run -Pgemini -P'!claude' \
-  -Dspring-boot.run.arguments="--spring.profiles.active=gemini"
 ```
 
 <Note>

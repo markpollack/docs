@@ -27,6 +27,18 @@ sidebarTitle: "What's New"
 
 [Which Journal do I need?](/docs/agent-journal/1x-or-2) | [What's New](/docs/agent-journal/whats-new) | [Release notes](https://github.com/markpollack/agent-journal/blob/v2.0.0/release-notes/2.0.0.md)
 
+### ACP Java SDK 0.83.0
+
+**The signed-in user and the person asking reach the agent, and through it the next one.**
+
+- The signed-in user reaches `@AcpAgent` handlers per message in Spring Boot, Micronaut and Quarkus, and sessions belong to the user who created them
+- A client names the person a request is for in `_meta` (`AcpCaller`); a prompt turn passes its caller on to permission requests and elicitations
+- `AcpForwarder` forwards a turn to a downstream agent, as the same user; the new `acp-turn-queue` module queues prompts to a shared session
+- `userResponseTimeout` gives the requests that wait for a person a timeout of their own
+- Breaking: an HTTP connection is bound to the user who opened it, and Micronaut serves ACP on its own HTTP server instead of a separate listener
+
+[What's New 0.83.0](/docs/acp-java-sdk/whats-new-0.83) | [Release notes](https://github.com/agentclientprotocol/java-sdk/releases/tag/v0.83.0) | [Source](https://github.com/agentclientprotocol/java-sdk)
+
 ## Week of November 22, 2026
 
 ### ACP Java SDK 0.82.0

@@ -210,7 +210,7 @@ each:
 |---|---|---|
 | Plain Java (no framework) | One port, the SDK's own server | n/a |
 | Quarkus | Quarkus's own HTTP port, alongside the app's routes | Same port |
-| Micronaut | A second port (`acp.agent.transport.http.listener.port`) | Micronaut's own port (`micronaut.server.port`) |
+| Micronaut | Micronaut's own port (`micronaut.server.port`), as a route | Same port |
 | Spring Boot, non-web application | One port, the SDK's own server | n/a |
 | Spring Boot, servlet web application | The app's own port, HTTP, SSE and WebSocket together | Same port |
 | Spring Boot, reactive (WebFlux) web application | The app's own port, HTTP, SSE and WebSocket together | Same port |
@@ -219,10 +219,9 @@ each:
   one port.
 - **Quarkus** serves ACP over HTTP and WebSocket on Quarkus's own HTTP port, alongside the
   application's other routes. One server.
-- **Micronaut** keeps the application's own traffic on Micronaut's server
-  (`micronaut.server.port`), while ACP over HTTP and WebSocket runs on a second port
-  (`acp.agent.transport.http.listener.port`). Two servers in one JVM: two ports, and separate TLS, security and
-  metrics configuration for each.
+- **Micronaut** serves ACP over HTTP and WebSocket as a route of Micronaut's own server
+  (`micronaut.server.port`), behind its filters, alongside the application's other routes. One server.
+  Before 0.83.0, ACP ran on a second port of the SDK's own (`acp.agent.transport.http.listener.port`).
 - **A Spring Boot servlet web application** (a container such as Tomcat) serves ACP over HTTP, SSE and
   WebSocket, all on the application's own port, through the mounted servlet and the application's own
   filter chain: one server, no second port.
@@ -233,23 +232,16 @@ each:
   server serves ACP over HTTP and WebSocket on its own port, the same shape as plain Java.
 
 Wherever the SDK's own listener serves ACP, that port binds `127.0.0.1` by default, not every
-interface: plain Java, Micronaut's second port, and a Spring Boot non-web application. See
+interface: plain Java and a Spring Boot non-web application. See
 **Safe by default** below for how to expose it deliberately.
 
-<Note>
-**Planned**: the same one-port treatment for Micronaut, mounting ACP on Micronaut's own server
-instead of a second port. Not available yet. Spring Boot's servlet and reactive (WebFlux) web
-applications both already serve WebSocket on their application port, alongside HTTP and SSE, as of
-this release.
-</Note>
 
 <Tip>
 **Safe by default.** The SDK's own listener binds `127.0.0.1` (and `::1` where available), not every
 interface, so only programs on the same machine can reach it unless you ask otherwise. To expose it,
-set the host explicitly: `spring.acp.agent.transport.http.listener.host` (Spring Boot), Micronaut's
-`acp.agent.transport.http.listener.host`, or, in plain Java,
-`StreamableHttpAcpAgentTransportOptions.builder().host(...)`. Quarkus serves ACP on its own HTTP
-server, so it uses Quarkus's own `quarkus.http.host` instead.
+set the host explicitly: `spring.acp.agent.transport.http.listener.host` (Spring Boot), or, in plain Java,
+`StreamableHttpAcpAgentTransportOptions.builder().host(...)`. Quarkus and, as of 0.83.0, Micronaut serve
+ACP on their own HTTP servers, so they use `quarkus.http.host` and `micronaut.server.host` instead.
 
 A browser page on another origin can't reach your agent either: it gets 403, over HTTP and on the
 WebSocket handshake. Requests with no `Origin` header (this SDK's own client, most IDEs) and
@@ -304,15 +296,15 @@ Two things still bypass this by design:
   it. On Tomcat as a WebFlux server, and on Jetty, the connection can then close while the body is
   still arriving, and a client still sending can lose the 413 it already received to that reset. The
   request is refused either way; a valid request is unaffected. Tomcat as a servlet container
-  (Spring MVC) and Reactor Netty aren't affected. A fix was planned for 0.81.0; neither 0.81.0 nor
-  0.82.0 records one.
+  (Spring MVC) and Reactor Netty aren't affected. A fix was planned for 0.81.0; neither 0.81.0,
+  0.82.0 nor 0.83.0 records one.
 - **Outbound queues on the stdio transports and the WebSocket client are unbounded.** A peer that
   keeps sending requests without reading the responses can grow the sender's memory, roughly one
   queued response per request still unread (an `fs/read_text_file` response, for one, can be large).
   Server-side HTTP and WebSocket hosts are already bounded: a backpressured SSE subscriber is closed
   past `maxPendingSseEvents`, and a WebSocket connection past `maxWebSocketPendingFrames` (1024
   each, by default). Bounded outbound queues on the stdio transports and the WebSocket client are
-  still not in 0.82.0; they are planned for a later release.
+  still not in 0.83.0; they are planned for a later release.
 - **Jetty as a WebFlux server closes idle ACP WebSockets early.** Jetty's own connection idle timeout
   (30 seconds by default) overrides ACP's own `web-socket-idle-timeout` (30 minutes by default) when
   Jetty is the WebFlux server. Set `server.jetty.connection-idle-timeout` at least as long as ACP's

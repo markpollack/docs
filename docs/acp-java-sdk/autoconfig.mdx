@@ -24,7 +24,7 @@ Add the starter dependency:
 <dependency>
     <groupId>com.agentclientprotocol</groupId>
     <artifactId>acp-spring-boot-starter</artifactId>
-    <version>0.82.0</version>
+    <version>0.83.0</version>
 </dependency>
 ```
 
@@ -136,6 +136,7 @@ running alongside it.
 |----------|---------|-------------|
 | `spring.acp.agent.enabled` | `true` | Serve the application's `@AcpAgent` bean; `false` creates no agent on any transport, and lifts the restriction against having more than one `@AcpAgent` bean |
 | `spring.acp.agent.request-timeout` | unset, follows the SDK's own default (`60s`) | Request processing timeout |
+| `spring.acp.agent.user-response-timeout` | unset (the request timeout) | How long a permission or elicitation request waits for the person's answer; `0s` for no limit. New in 0.83.0 |
 | `spring.acp.agent.cancel-grace-period` | unset, follows the SDK's own default (`60s`) | After `session/cancel`, how long a `@Prompt` method has to return before the agent answers the prompt `cancelled` itself; `0s` for never |
 | `spring.acp.agent.max-prompt-duration` | unset (no limit) | A longer-running prompt is answered error `-32800` |
 | `spring.acp.agent.handler-executor` | unset | The name of an `Executor` bean the agent's handler methods run on, or `none` for the SDK's own pool. See [Where handlers run](#where-handlers-run) |
@@ -265,12 +266,15 @@ class Reviewer implements AcpPermissionHandler {         // at most one
   agent bean is closed. The end of the in-process connection never closes the context:
   `shutdown-on-transport-end` applies to stdio only.
 
-### Known issues in 0.82.0
+### Known issues in 0.83.0
 
 - **Spring WebFlux on Jetty:** Jetty's connection idle timeout still closes an ACP WebSocket after
   30 seconds without traffic. Set `server.jetty.connection-idle-timeout` (for example `30m`), or use
   Reactor Netty, the default for WebFlux.
 - The outbound queues of the stdio transports and the WebSocket client are still unbounded.
+- **Session ownership:** `AcpSessionOwners` keeps each owner in memory until `session/delete`, and in
+  process, where one connection serves every user, `$/cancel_request` is not checked against the user
+  of the request it cancels. See [What's New 0.83.0](/docs/acp-java-sdk/whats-new-0.83#known-issues).
 
 ## Remote Agents over Streamable HTTP
 

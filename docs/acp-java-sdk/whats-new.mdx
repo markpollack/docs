@@ -4,6 +4,19 @@ sidebarTitle: "What's New"
 description: "What changed in each ACP Java SDK release, and why it matters"
 ---
 
+## 0.83.0 (2026-12-02)
+
+ACP Java SDK 0.83.0 carries who is asking through an agent. The signed-in user reaches `@AcpAgent`
+handlers per message in Spring Boot, Micronaut and Quarkus, as an `AcpIdentity`, `Principal` or the
+framework's own type, and sessions belong to the user who created them. A client names the person a
+request is for in `_meta` (`AcpCaller`), and a prompt turn passes that caller on. `AcpForwarder` lets an
+agent that is the client of another agent forward its turns, and the new `acp-turn-queue` module queues
+prompts to a shared session. `userResponseTimeout` gives permission and elicitation requests a timeout
+of their own. Micronaut now serves ACP over HTTP on its own server. There are breaking changes: an
+HTTP connection is bound to the user who opened it, another user's session is refused with `-32002`,
+and Micronaut's separate listener is removed. See [What's New 0.83.0](/docs/acp-java-sdk/whats-new-0.83)
+for every change, its upgrade step, and the known issues.
+
 ## 0.82.0 (2026-11-28)
 
 ACP Java SDK 0.82.0 runs an `@AcpAgent` in the application's own JVM with configuration only, in

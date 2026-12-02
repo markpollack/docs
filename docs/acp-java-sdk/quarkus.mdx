@@ -36,7 +36,7 @@ image yet.
     <dependency>
         <groupId>com.agentclientprotocol</groupId>
         <artifactId>acp-quarkus</artifactId>
-        <version>0.82.0</version>
+        <version>0.83.0</version>
     </dependency>
 </dependencies>
 ```
@@ -196,9 +196,12 @@ class Reviewer implements AcpPermissionHandler {         // at most one
 - **Breaking, for code that uses the extension's internals:** `AcpStdioAgentHost` and
   `AcpHttpAgentHost` now take CDI `Instance`s of the client and the assembly.
 
-### Known issues in 0.82.0
+### Known issues in 0.83.0
 
 - The outbound queues of the stdio transports and the WebSocket client are still unbounded.
+- **Session ownership:** `AcpSessionOwners` keeps each owner in memory until `session/delete`, and in
+  process, where one connection serves every user, `$/cancel_request` is not checked against the user
+  of the request it cancels. See [What's New 0.83.0](/docs/acp-java-sdk/whats-new-0.83#known-issues).
 
 ## Over HTTP and WebSocket: Quarkus's own server
 
@@ -296,6 +299,7 @@ Run time:
 |---|---|---|
 | `quarkus.acp.handler-executor` | `managed` | `managed` (Quarkus' `ManagedExecutor`) or `virtual` (Quarkus' virtual-thread executor, JDK 21+, else falls back to `managed`); see [Where handlers run](#where-handlers-run) |
 | `quarkus.acp.agent.request-timeout` | SDK default | agent requests to the client |
+| `quarkus.acp.agent.user-response-timeout` | unset (the request timeout) | how long a permission or elicitation request waits for the person's answer; `0s` for no limit. New in 0.83.0 |
 | `quarkus.acp.agent.cancel-grace-period` | SDK default | |
 | `quarkus.acp.agent.max-prompt-duration` | none | |
 | `quarkus.acp.agent.shutdown-on-transport-end` | `true` | stdio only: exit when input ends |

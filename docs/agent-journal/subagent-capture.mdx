@@ -45,7 +45,7 @@ The other four providers (Gemini CLI, Grok, Antigravity, Junie) are unchanged fr
 
 **Live execution** needs the CLI and an account. For Claude Code, start the CLI (or the SDK's `CLIOptions`) with `--forward-subagent-text`; `claude-code-sdk` 1.6.0 and later expose it as `CLIOptions.forwardSubagentText`. For Codex, run `codex exec` and locate the rollout files Codex writes under its sessions directory: the root file is named with the root thread id, and each child file with the child's thread id, which the root's `SubAgentActivity{kind:"started"}` records as `agent_thread_id`.
 
-**agent-client.** The released agent-client (0.32.0 on Maven Central) does not set `--forward-subagent-text`, harvests the root rollout only, calls the single-file `CodexSessionParser.parse`, and does not apply `withSessionBaseline`. Those four pieces exist on pushed proof branches of `markpollack/agent-client` (`proof/journal-1.11.0-subagent-capture`, `proof/codex-rollout-children`, `proof/codex-subagent-capture-journal-1.11.0`), none of them merged, and 0.32.0 pins Journal 1.10.0. Until an agent-client release adopts them, use the Journal APIs directly as shown here. Agent Client main has moved to Journal 2.0, where sub-agents are child cores.
+**agent-client.** Released agent-client (0.90.0 on Maven Central, like 0.32.0) does not set `--forward-subagent-text`, harvests the root rollout only, calls the single-file `CodexSessionParser.parse`, and does not apply `withSessionBaseline`; its 1.x captures pin Journal 1.10.0. Until an agent-client release adopts them, use the Journal APIs directly as shown here. Agent Client 0.90.0 also records through Journal 2.0 (`agent-client-journal`), where sub-agents are child cores.
 
 ## Claude Code: capture and record
 

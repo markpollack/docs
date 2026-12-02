@@ -27,6 +27,18 @@ sidebarTitle: "What's New"
 
 [Which Journal do I need?](/docs/agent-journal/1x-or-2) | [What's New](/docs/agent-journal/whats-new) | [Release notes](https://github.com/markpollack/agent-journal/blob/v2.0.0/release-notes/2.0.0.md)
 
+### Agent Client 0.90.0
+
+**An asynchronous lifecycle API for running agent CLIs: start a turn, wait, cancel, time out, close, and keep a recording of every run.**
+
+- Claude Code and Codex run on it one-shot and as retained multi-turn sessions, Antigravity one-shot; each run can be recorded through Agent Journal
+- ACP routes and a Java ACP adapter (`agent-client-acp`); one property, `agent-client.acp.cli`, chooses the CLI
+- Codex through its app server, a second route chosen by configuration; `codex exec` stays the default
+- Micronaut and Quarkus integrations; Spring Boot 3.5 and 4; no Spring AI dependency and a Spring-free core
+- Breaking: Gemini CLI, SWE-agent and Amp support and the legacy Claude trace-file options are removed
+
+[What's New](/docs/agent-client/whats-new) | [Release notes](https://github.com/markpollack/agent-client/releases/tag/v0.90.0) | [Source](https://github.com/markpollack/agent-client)
+
 ### ACP Java SDK 0.83.0
 
 **The signed-in user and the person asking reach the agent, and through it the next one.**

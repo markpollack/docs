@@ -8,7 +8,7 @@ description: "TerminalReceiver, the terminal profiles and qualifier lookup: how 
 Agent Journal 2.0 is the current Journal line: **2.0.0** is on Maven Central (2026-12-02). Checked against `markpollack/agent-journal@v2.0.0`.
 </Note>
 
-Agent Client records lifecycle executions through Agent Journal 2.0: its `agent-client-journal` module depends on `journal-ocsf-writer` and `journal-capture-tck`. Agent Client 0.32.0 pins Journal 1.10.0. Client's own side, `JournalExecutionRecorder`, is described in the [Agent Client async lifecycle](/docs/agent-client/reference/async-lifecycle#recording-outcomes).
+Agent Client records lifecycle executions through Agent Journal 2.0: its `agent-client-journal` module depends on `journal-ocsf-writer` and `journal-capture-tck`. `agent-client-journal` is new in Agent Client 0.90.0, on Journal 2.0.0; 0.90.0's per-provider 1.x captures still pin Journal 1.10.0, as 0.32.0 does. Client's own side, `JournalExecutionRecorder`, is described in the [Agent Client async lifecycle](/docs/agent-client/reference/async-lifecycle#recording-outcomes).
 
 ## The receiver
 

@@ -52,7 +52,7 @@ These options provide full parity with the Claude Code Python SDK:
 | `env` | `Map<String,String>` | — | Custom environment variables for the CLI process |
 | `max-buffer-size` | `Integer` | — | Maximum buffer size for JSON parsing in bytes (default 1MB) |
 | `user` | `String` | — | Unix user to run the CLI process as (requires sudo configuration) |
-| `trace-dir` | `String` | — | Directory for JSONL trace files. Each invocation writes one file. Removed on main (0.32.1-SNAPSHOT). |
+| `trace-dir` | `String` | — | Directory for JSONL trace files. Each invocation writes one file. 0.32.0 only: removed in 0.90.0. |
 
 ## Permission Modes
 
@@ -119,7 +119,9 @@ agent-client:
             type: string
 ```
 
-## Trace Files
+## Trace Files (0.32.0 only)
+
+This section applies to 0.32.0. 0.90.0 removes the trace-file options; see the warning below.
 
 Enable JSONL trace output to capture tool calls, thinking blocks, and result metrics per invocation:
 
@@ -150,7 +152,7 @@ These are Claude-specific JSONL traces, not provider-neutral journal events. See
 </Note>
 
 <Warning>
-On main, not yet released: 0.32.1-SNAPSHOT removes `trace-dir`, `trace-content-mode`, `archive-transcript`, `traceDir(...)` and the `tracePath`/`transcriptPath`/`phaseCapture` provider fields. Use `capture(ClaudeCaptureOptions)` for blocking calls, or the lifecycle provider's `acquisitionDirectory(...)`. Everything above is correct for 0.32.0. See [legacy tracing removed](https://github.com/markpollack/agent-client/blob/main/docs/legacy-tracing-removed.md).
+Removed in 0.90.0: `trace-dir`, `trace-content-mode`, `archive-transcript`, `traceDir(...)` and the `tracePath`/`transcriptPath`/`phaseCapture` provider fields are gone. Use `capture(ClaudeCaptureOptions)` for blocking calls, or the lifecycle provider's `acquisitionDirectory(...)`. The trace options above are correct for 0.32.0 only. See [legacy tracing removed](https://github.com/markpollack/agent-client/blob/main/docs/legacy-tracing-removed.md).
 </Warning>
 
 ## Authentication

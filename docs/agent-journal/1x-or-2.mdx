@@ -16,13 +16,13 @@ Agent Journal has two lines with different, incompatible formats.
 
 ## Use 1.x (1.11.0) if
 
-- you depend on a released artifact, or on released Agent Client (0.32.0 pins Journal 1.10.0);
+- you depend on a released 1.x artifact, or on Agent Client's per-provider captures (0.90.0, like 0.32.0, pins Journal 1.10.0 for them);
 - you use `journal-core`, the 1.x event and analysis files, the six capture adapters, or the DuckDB queries.
 
 ## Use 2.0 (2.0.0) if
 
 - you want one portable OCSF `events.jsonl` per run, checked by an independent oracle;
-- you record Agent Client lifecycle runs through `agent-client-journal`.
+- you record Agent Client lifecycle runs through `agent-client-journal` (new in Agent Client 0.90.0, on Journal 2.0.0).
 
 Add `journal-ocsf-writer` and `journal-capture-tck` 2.0.0 from Maven Central; see [Getting started (2.0)](/docs/agent-journal/v2/getting-started).
 

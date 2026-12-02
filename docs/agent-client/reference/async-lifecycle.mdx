@@ -1,46 +1,32 @@
 ---
 title: "Async Lifecycle"
 sidebarTitle: "Async Lifecycle"
-description: "runAsync(), retained sessions, cancellation and termination waits, recording outcomes, failed executions and the close order (on main, not yet released)"
+description: "runAsync(), retained sessions, cancellation and termination waits, recording outcomes, failed executions and the close order (new in 0.90.0)"
 ---
 
-<Warning>
-**On main, not yet released — 0.32.1-SNAPSHOT, checked against agent-client main 257f48d0.** The lifecycle and recording API on this page is in the development snapshots built from `main`. None of it is in 0.32.0. Snapshot content changes as `main` moves, so name the `main` commit you built against.
-</Warning>
-
-<Accordion title="Add the snapshot repository">
-Resolve `0.32.1-SNAPSHOT` from the Central snapshot repository, with snapshots enabled:
+<Note>
+**New in 0.90.0.** The lifecycle and recording API on this page is new in Agent Client 0.90.0; none of it is in 0.32.0.
+</Note>
 
 ```xml
-<repositories>
-    <repository>
-        <id>central-snapshots</id>
-        <url>https://central.sonatype.com/repository/maven-snapshots/</url>
-        <releases><enabled>false</enabled></releases>
-        <snapshots><enabled>true</enabled></snapshots>
-    </repository>
-</repositories>
-
 <dependencies>
     <dependency>
         <groupId>io.github.markpollack</groupId>
         <artifactId>agent-client-claude</artifactId>
-        <version>0.32.1-SNAPSHOT</version>
+        <version>0.90.0</version>
     </dependency>
     <!-- optional: native recording through Agent Journal -->
     <dependency>
         <groupId>io.github.markpollack</groupId>
         <artifactId>agent-client-journal</artifactId>
-        <version>0.32.1-SNAPSHOT</version>
+        <version>0.90.0</version>
     </dependency>
 </dependencies>
 ```
-See [Using development snapshots from main](/docs/development-snapshots) for pinning one build and reading its provenance.
-</Accordion>
 
 ## Overview
 
-The lifecycle API runs a goal asynchronously and keeps the execution, its termination and its recording as separate facts. It is available to providers that implement `AgentExecutionProvider`. The new modules, none of them on Maven Central at 0.32.0:
+The lifecycle API runs a goal asynchronously and keeps the execution, its termination and its recording as separate facts. It is available to providers that implement `AgentExecutionProvider`. The modules, new in 0.90.0:
 
 | Module | Supplies |
 |---|---|
@@ -146,9 +132,9 @@ This code is from [FailedExecutions.java](https://github.com/markpollack/agent-c
 
 Session and Client `close()` wait within one cleanup budget (default 10 seconds). Unconfirmed cleanup throws `CleanupUnconfirmedException`, which keeps the unconfirmed resources and a read-only cleanup handle.
 
-## Breaking on main: legacy Claude derived tracing removed
+## Breaking in 0.90.0: legacy Claude derived tracing removed
 
-`0.32.1-SNAPSHOT` removes the legacy Claude trace-file surface: the builder options `traceDir`, `traceContentMode` and `archiveTranscript`; the provider fields `phaseCapture`, `tracePath`, `transcriptPath` and the derived token fields; and the properties `agent-client.claude.trace-dir`, `trace-content-mode` and `archive-transcript`. `agent-claude` no longer depends on Journal 1.x. Use `ClaudeAgentModel.Builder.capture(ClaudeCaptureOptions)` for blocking calls and `ClaudeClientProvider.Builder.acquisitionDirectory(...)` for lifecycle sessions. `AgentClientResponse.getPhaseCapture()` stays; for Claude it returns null. See [legacy tracing removed](https://github.com/markpollack/agent-client/blob/main/docs/legacy-tracing-removed.md).
+0.90.0 removes the legacy Claude trace-file surface: the builder options `traceDir`, `traceContentMode` and `archiveTranscript`; the provider fields `phaseCapture`, `tracePath`, `transcriptPath` and the derived token fields; and the properties `agent-client.claude.trace-dir`, `trace-content-mode` and `archive-transcript`. `agent-claude` no longer depends on Journal 1.x. Use `ClaudeAgentModel.Builder.capture(ClaudeCaptureOptions)` for blocking calls and `ClaudeClientProvider.Builder.acquisitionDirectory(...)` for lifecycle sessions. `AgentClientResponse.getPhaseCapture()` stays; for Claude it returns null. See [legacy tracing removed](https://github.com/markpollack/agent-client/blob/main/docs/legacy-tracing-removed.md).
 
 ## Sources
 

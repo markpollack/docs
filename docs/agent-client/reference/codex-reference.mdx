@@ -17,8 +17,45 @@ agent-client:
 ```
 
 <Note>
-On main, not yet released (0.32.1-SNAPSHOT, not in 0.32.0): `CodexClientProvider` (`agent-client-codex`) runs `codex exec` under the [async lifecycle](/docs/agent-client/reference/async-lifecycle) API, at any Codex CLI version; the observed version is recorded, not gated. See the [`agent-client-codex` README](https://github.com/markpollack/agent-client/blob/main/agent-client-codex/README.md).
+New in 0.90.0: `CodexClientProvider` (`agent-client-codex`) runs Codex under the [async lifecycle](/docs/agent-client/reference/async-lifecycle) API, at any Codex CLI version; the observed version is recorded, not gated. See the [`agent-client-codex` README](https://github.com/markpollack/agent-client/blob/main/agent-client-codex/README.md).
 </Note>
+
+## Choosing the route by configuration
+
+New in 0.90.0. Codex runs through `codex exec` by default. Its app server, `codex app-server` (OpenAI's JSON-RPC
+protocol over stdio, not ACP), is a second route, chosen by configuration, on both the lifecycle and the synchronous
+route:
+
+| Where | Setting |
+|---|---|
+| Spring Boot | `agent-client.codex.route=app-server` |
+| Quarkus, Micronaut (lifecycle) | `agent-client.lifecycle.codex.route=app-server` |
+| Java | `CodexClientProvider.builder().route(CodexRoute.APP_SERVER)`, or `CodexAgentOptions.builder().route(..)` |
+
+On the app-server route a retained session keeps one process and one thread across turns, and resumes the thread in a
+new process after a crash. Commands, file changes and permission requests go to an approval handler
+(`.approvals(handler, "untrusted" | "on-request")`, or an `AppServerApprovalHandler` bean), and are declined when
+there is none. MCP servers are passed per thread: stdio and streamable HTTP.
+
+<Warning>
+The Codex app server is experimental in codex-cli 0.166.0, and it loads the operator's own `~/.codex/config.toml`:
+unlike `codex exec --ignore-user-config`, it has no flag to skip it. The route has no native capture or Journal
+recording.
+</Warning>
+
+Over ACP (`agent-client-acp`), configuration chooses the CLI and the route as well, read the same way in Spring Boot,
+Quarkus and Micronaut:
+
+| Property | Chooses |
+|---|---|
+| `agent-client.acp.cli` | The CLI: `claude`, `codex` or `grok`. Switching from Claude Code to Codex is `agent-client.acp.cli=codex` |
+| `agent-client.acp.routes` | The order to try the routes: `java-adapter`, `official-adapter`, `native`; all three, in that order, by default |
+
+Other properties configure the chosen route without choosing it: `agent-client.acp.extra-instructions`,
+`operator-settings` and `ask-before-acting`, and, for Codex on the Java ACP adapter, its model, reasoning effort and
+executable from the same `agent-client.codex.*` names as the synchronous provider.
+`agent-client.lifecycle.<claude|codex|antigravity>.enabled` switches a lifecycle provider on (at build time on Quarkus);
+it does not choose between CLIs.
 
 ## Configuration Properties
 

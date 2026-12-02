@@ -96,7 +96,7 @@ The three ACP handlers are unchanged. That is the jump from chatbot to agent.
 
 ## Swapping the Provider
 
-`agent-claude` has siblings for other CLI agents, such as `agent-gemini` and `agent-codex`. Build a different `AgentModel` and the rest of the handler, and the ACP wire protocol, stay the same.
+`agent-claude` has siblings for other CLI agents, such as `agent-codex` and `agent-antigravity`. Build a different `AgentModel` and the rest of the handler, and the ACP wire protocol, stay the same.
 
 ## Using It in Your IDE
 

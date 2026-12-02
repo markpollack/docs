@@ -6,6 +6,16 @@ sidebarTitle: "What's New"
 
 ## Week of November 29, 2026
 
+### Claude Agent SDK 1.9.0
+
+**An explicitly empty `settingSources` now loads no filesystem settings.**
+
+- `settingSources(List.of())` sends `--setting-sources ""`, so a session can be kept apart from the operator's user, project and local settings; before, an empty list sent no flag and the CLI loaded them anyway
+- Left unset, the CLI's default applies, as before; `CLIOptions.isSettingSourcesSet()` tells the two apart
+- Upgrading: `getSettingSources()` returns `null` when unset
+
+[What's New](/docs/claude-agent-sdk/whats-new) | [Release notes](https://github.com/markpollack/claude-agent-sdk-java/blob/v1.9.0/release-notes/1.9.0.md) | [Source](https://github.com/markpollack/claude-agent-sdk-java)
+
 ### Agent Journal 2.0.0
 
 **A new line: one portable OCSF `events.jsonl` per run, checked against the CLI's native output by an independent oracle.**

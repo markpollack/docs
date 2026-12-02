@@ -4,6 +4,17 @@ sidebarTitle: "What's New"
 description: "Release notes for Claude Agent SDK"
 ---
 
+## 1.9.0 (2026-12-02)
+
+An explicitly empty `settingSources` now means what it says: the Claude CLI loads no filesystem settings.
+
+- **Unset and empty are now different** (`845aac8f`). Unset, or `settingSources(null)`: no `--setting-sources` flag, so the CLI's default applies (user, project and local settings), which is what the builder and `CLIOptions.defaultOptions()` leave you with, as before. An empty list: `--setting-sources ""`, so no filesystem settings load. A non-empty list, such as `List.of("project")`: only those sources, unchanged
+- **`CLIOptions.isSettingSourcesSet()`** is new and tells unset from empty
+- **Upgrading:** `CLIOptions.getSettingSources()` now returns `null` when setting sources were not set; it used to return an empty list. Code that calls `getSettingSources().isEmpty()` should check `isSettingSourcesSet()` first. Code that relied on `settingSources(List.of())` still loading the CLI's default settings should leave `settingSources` unset instead. No other API changed
+- **Known issue:** `CLIOptions.MODEL_SONNET`, `MODEL_OPUS` and `MODEL_HAIKU` name pinned model IDs, and on 2026-12-02 Claude Code 2.1.334 refused `MODEL_SONNET` on the release machine's account. Pass a current model ID or a CLI alias (`sonnet`, `opus`, `haiku`) to `model(..)` instead
+
+[Release notes](https://github.com/markpollack/claude-agent-sdk-java/blob/v1.9.0/release-notes/1.9.0.md)
+
 ## 1.8.0 (2026-11-15)
 
 Fixes four Jackson vulnerabilities, lets a consumer keep everything the Claude CLI writes, bounds and reports session

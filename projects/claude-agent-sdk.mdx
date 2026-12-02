@@ -3,7 +3,7 @@ title: "Claude Agent SDK (Java)"
 description: "Drive Claude Code from Java: one-shot queries, blocking and reactive sessions, hooks, permission callbacks, MCP servers and full session recording"
 ---
 
-**Version 1.8.0** (2026-11-15) · on Maven Central · **[What's New →](/docs/claude-agent-sdk/whats-new)**
+**Version 1.9.0** (2026-12-02) · on Maven Central · **[What's New →](/docs/claude-agent-sdk/whats-new)**
 
 **Claude Code, programmable from plain Java.** The SDK runs the Claude Code CLI as a child process and gives you three
 ways to talk to it over the same transport: `Query` for a one-shot answer, `ClaudeSyncClient` for blocking multi-turn
@@ -16,7 +16,7 @@ zt-exec, Jackson, Reactor, SLF4J and the MCP Java SDK. Spring Boot auto-configur
 <dependency>
     <groupId>io.github.markpollack</groupId>
     <artifactId>claude-code-sdk</artifactId>
-    <version>1.8.0</version>
+    <version>1.9.0</version>
 </dependency>
 ```
 
@@ -72,9 +72,15 @@ try (ClaudeSyncClient client = ClaudeClient.sync()
   </Card>
 </CardGroup>
 
-## 1.8.0 in brief
+## 1.9.0 in brief
 
-1.8.0 fixes four Jackson vulnerabilities by moving to Jackson 2.22.3 and 3.2.3. Published 1.5.1, 1.6.0 and 1.7.0 declare
+1.9.0 makes an explicitly empty `settingSources` mean what it says: `settingSources(List.of())` now sends
+`--setting-sources ""`, so the Claude CLI loads no filesystem settings. Before, an empty list sent no flag and the CLI
+loaded the operator's user, project and local settings anyway, including the workspace `CLAUDE.md`. Left unset, the CLI's
+default applies, as before; `CLIOptions.isSettingSourcesSet()` tells the two apart, and `getSettingSources()` now returns
+`null` when unset. No other API changed. [Release notes](https://github.com/markpollack/claude-agent-sdk-java/blob/v1.9.0/release-notes/1.9.0.md).
+
+**1.8.0:** fixes four Jackson vulnerabilities by moving to Jackson 2.22.3 and 3.2.3. Published 1.5.1, 1.6.0 and 1.7.0 declare
 Jackson 2.22.2 and 3.2.2, which carry CVE-2026-89407, CVE-2026-89425, CVE-2026-91776 and CVE-2026-91777 (CVSS 7.5), so
 upgrade to 1.8.0. It also repairs three wire defects: a required MCP configuration that cannot be written now fails before
 the CLI starts, control responses carry `subtype` once, and hook responses keep their nested fields. Builder users need no

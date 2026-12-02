@@ -1,12 +1,12 @@
 ---
 title: "Agent Journal 2.0 Overview"
 sidebarTitle: "Overview"
-description: "Agent Journal 2.0, the current line on main: one portable OCSF events.jsonl per run, checked against the CLI's native output by an independent oracle"
+description: "Agent Journal 2.0, the current line (2.0.0): one portable OCSF events.jsonl per run, checked against the CLI's native output by an independent oracle"
 ---
 
-<Warning>
-Agent Journal 2.0 is the current Journal line, on main. It is not yet released, and breaking changes are expected before 2.0.0. Checked against `markpollack/agent-journal@453c1d1`, snapshot `2.0.0-20261108.225512-21`.
-</Warning>
+<Note>
+Agent Journal 2.0 is the current Journal line: **2.0.0** is on Maven Central (2026-12-02). Checked against `markpollack/agent-journal@v2.0.0`.
+</Note>
 
 Agent Journal records an agent CLI's execution as durable local data: the messages, tool activity, reported usage and cost of a run, written as one independently portable `events.jsonl` on the [OCSF](https://ocsf.io) schema with Journal's `agentic_cli` extension, and checked against the native input by an independent oracle.
 
@@ -14,7 +14,7 @@ Agent Journal records an agent CLI's execution as durable local data: the messag
 
 ## Artifacts
 
-Two artifacts, group `io.github.markpollack`, version `2.0.0-SNAPSHOT`:
+Two artifacts, group `io.github.markpollack`, version `2.0.0`, Java 17 bytecode:
 
 | Artifact | What it does | Dependencies |
 |---|---|---|
@@ -23,7 +23,7 @@ Two artifacts, group `io.github.markpollack`, version `2.0.0-SNAPSHOT`:
 
 A third module in the repository, `journal-mcp-test-server`, is a test fixture and is not published. The artifacts target Java 17; building the repository needs JDK 21.
 
-No 2.0 release exists on Maven Central. A timestamped snapshot is published to the Central snapshot repository on every push to main that changes code; see [Getting started](/docs/agent-journal/v2/getting-started).
+Both are on Maven Central; see [Getting started](/docs/agent-journal/v2/getting-started).
 
 ## The package
 
@@ -36,7 +36,7 @@ A run is a package directory:
 
 The native sources (the CLI's stream, session file and so on) are archived whole beside the package; content is never capped. A sub-agent is a child core under `children/<id>/` inside the same package, checked like the root.
 
-The package kind is `agent-journal/ocsf-package`, layout `1.0.0` (`1.1.0` with a terminal binding). The extension is `agentic_cli`, uid 901, version `1.0.0`; the uid is provisional and not registered with OCSF. A package states its own identifiers. 2.0.0 reads only these 1.0.0 formats: a package written before 2.0.0 is refused as an unsupported format, so read it with the Journal version that wrote it. (Format identifiers checked against `markpollack/agent-journal@e161c779`.)
+The package kind is `agent-journal/ocsf-package`, layout `1.0.0` (`1.1.0` with a terminal binding). The extension is `agentic_cli`, uid 901, version `1.0.0`; the uid is provisional and not registered with OCSF. A package states its own identifiers. 2.0.0 reads only these 1.0.0 formats: a package written before 2.0.0 is refused as an unsupported format, so read it with the Journal version that wrote it. (Format identifiers checked against `markpollack/agent-journal@v2.0.0`.)
 
 ## Where to go next
 
@@ -57,6 +57,6 @@ The package kind is `agent-journal/ocsf-package`, layout `1.0.0` (`1.1.0` with a
     `TerminalReceiver`, terminal profiles and qualifier lookup.
   </Card>
   <Card title="Source on GitHub" icon="github" href="https://github.com/markpollack/agent-journal">
-    The default branch is 2.0, the current line.
+    The default branch, `main`, holds the 2.0 line.
   </Card>
 </CardGroup>

@@ -1,14 +1,14 @@
 ---
 title: "Agent Journal 2.0: Agent Client Recording"
 sidebarTitle: "Agent Client recording"
-description: "TerminalReceiver, the terminal profiles and qualifier lookup: how Agent Journal 2.0 records an Agent Client execution (on main)"
+description: "TerminalReceiver, the terminal profiles and qualifier lookup: how Agent Journal 2.0 records an Agent Client execution"
 ---
 
-<Warning>
-Agent Journal 2.0 is the current Journal line, on main. It is not yet released, and breaking changes are expected before 2.0.0. Checked against `markpollack/agent-journal@453c1d1`, snapshot `2.0.0-20261108.225512-21`.
-</Warning>
+<Note>
+Agent Journal 2.0 is the current Journal line: **2.0.0** is on Maven Central (2026-12-02). Checked against `markpollack/agent-journal@v2.0.0`.
+</Note>
 
-Agent Client main records executions through Agent Journal 2.0: its `agent-client-journal` module depends on `journal-ocsf-writer` and `journal-capture-tck` `2.0.0-SNAPSHOT`. Released Agent Client 0.32.0 pins Journal 1.10.0. Client's own side, `JournalExecutionRecorder`, is described in the [Agent Client async lifecycle](/docs/agent-client/reference/async-lifecycle#recording-outcomes).
+Agent Client records lifecycle executions through Agent Journal 2.0: its `agent-client-journal` module depends on `journal-ocsf-writer` and `journal-capture-tck`. Agent Client 0.32.0 pins Journal 1.10.0. Client's own side, `JournalExecutionRecorder`, is described in the [Agent Client async lifecycle](/docs/agent-client/reference/async-lifecycle#recording-outcomes).
 
 ## The receiver
 
@@ -26,11 +26,12 @@ Agent Client main records executions through Agent Journal 2.0: its `agent-clien
 | `CLAUDE_PROFILE` | `client-terminal-claude-sdk/1` |
 | `CODEX_PROFILE` | `client-terminal-codex-exec/1` |
 | `RETAINED_PROFILE` | `client-terminal-claude-sdk-retained/1` |
-| `FRESH_RETAINED_PROFILE`, `FRESH_RETAINED_ORDINARY_PROFILE`, `FRESH_RETAINED_NATIVE_PROFILE` | `client-terminal-claude-sdk-retained-fresh/1`, `/2`, `/3` |
-| `CODEX_RETAINED_PROFILE`, `CODEX_RETAINED_ORDINARY_PROFILE` | `client-terminal-codex-exec-retained/1`, `/2` |
+| `FRESH_RETAINED_NATIVE_PROFILE` | `client-terminal-claude-sdk-retained-fresh/3` |
+| `CODEX_RETAINED_ORDINARY_PROFILE` | `client-terminal-codex-exec-retained/2` |
+| `JUNIE_PROFILE` | `client-terminal-junie-acp/1`: a fresh Junie 3813.7 ACP one-shot session |
 | `PROFILE` (evidence only) | `client-terminal-evidence-only/1` |
 
-The CLI version is recorded, not gated. The earlier versioned names stay readable for recordings of that one version: `LEGACY_CLAUDE_PROFILE` (`client-terminal-claude-2.1.316/1`), `LEGACY_CODEX_PROFILE` (`client-terminal-codex-0.166.0/1`), and the `LEGACY_*` retained names.
+The CLI version is recorded, not gated. The earlier versioned names stay readable for recordings of that one version: `LEGACY_CLAUDE_PROFILE` (`client-terminal-claude-2.1.316/1`), `LEGACY_CODEX_PROFILE` (`client-terminal-codex-0.166.0/1`), and the `LEGACY_*` retained names. The earlier frozen retained profiles (`client-terminal-claude-sdk-retained-fresh/1` and `/2`, `client-terminal-codex-exec-retained/1`) are removed in 2.0.0 and refused.
 
 ## Qualifier lookup
 
@@ -48,8 +49,9 @@ AcquisitionQualifier.Qualified qualified = qualifier.qualify(sealedManifest, new
 |---|---|---|
 | `claude-code-<version>-sdk-stdio-session-file`, any version | `ClaudeAcquisition.qualifier(version)` | `client-terminal-claude-sdk/1` |
 | `codex-cli-<version>-exec-stdio-rollout`, any version | `CodexAcquisition.qualifier(version)` | `client-terminal-codex-exec/1` |
+| `junie-<version>-acp-session-files` | `JunieAcquisition.qualifier(version)`; only 3813.7 qualifies, any other version is refused | `client-terminal-junie-acp/1` |
 
-Any other profile returns empty. A qualifier refuses an acquisition with `IllegalArgumentException`, whose message is its verdict, before creating the new directory. This snippet comes from the repository's [terminal receiver guide](https://github.com/markpollack/agent-journal/blob/453c1d1/docs/terminal-receiver.md#qualifier-lookup) and was not compiled for this page; the lookup is exercised on real recordings by `TerminalRealRecordingTest` (TCK) and `RealRecordingTest` (writer).
+Any other profile returns empty. A qualifier refuses an acquisition with `IllegalArgumentException`, whose message is its verdict, before creating the new directory. This snippet comes from the repository's [terminal receiver guide](https://github.com/markpollack/agent-journal/blob/v2.0.0/docs/terminal-receiver.md#qualifier-lookup) and was not compiled for this page; the lookup is exercised on real recordings by `TerminalRealRecordingTest` (TCK) and `RealRecordingTest` (writer).
 
 ## Sub-agents
 

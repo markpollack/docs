@@ -1,12 +1,12 @@
 ---
 title: "Agent Journal 2.0: Reading Packages"
 sidebarTitle: "Reading packages"
-description: "Open an Agent Journal 2.0 package, compute its analysis views and judge it against the native input with the independent oracle (on main)"
+description: "Open an Agent Journal 2.0 package, compute its analysis views and judge it against the native input with the independent oracle"
 ---
 
-<Warning>
-Agent Journal 2.0 is the current Journal line, on main. It is not yet released, and breaking changes are expected before 2.0.0. Checked against `markpollack/agent-journal@453c1d1`, snapshot `2.0.0-20261108.225512-21`.
-</Warning>
+<Note>
+Agent Journal 2.0 is the current Journal line: **2.0.0** is on Maven Central (2026-12-02). Checked against `markpollack/agent-journal@v2.0.0`.
+</Note>
 
 `journal-capture-tck` reads packages. A consumer that only reads needs this artifact alone.
 
@@ -38,7 +38,7 @@ public class ReadAndVerify {
 }
 ```
 
-This class was compiled and run against snapshot `2.0.0-20261108.225512-21`, on the package from [Getting started](/docs/agent-journal/v2/getting-started), with `java ReadAndVerify out native`. The usage view's final observation reports `uncached_input_tokens` 2, `output_tokens` 76, `cache_read_tokens` 27204 and `cache_write_tokens` 400, each with its native pointer (for example `/cache_read_input_tokens`), and the view states `"aggregation":"none: groups are never summed across scopes, sources, models or child runs"`. The program then prints `ACCEPTED []`.
+This class was compiled and run against 2.0.0, on the package from [Getting started](/docs/agent-journal/v2/getting-started), with `java ReadAndVerify out native`. The usage view's final observation reports `uncached_input_tokens` 2, `output_tokens` 76, `cache_read_tokens` 27204 and `cache_write_tokens` 400, each with its native pointer (for example `/cache_read_input_tokens`), and the view states `"aggregation":"none: groups are never summed across scopes, sources, models or child runs"`. The program then prints `ACCEPTED []`.
 
 - `PackageReader.open(Path)` takes `events.jsonl` or the directory holding it. The reader opens no network connection and consults no registry or cache. A refusal means "this reader does not implement that interpretation"; the raw lines are still returned.
 - `OcsfOracle.verify(pkg, nativeDir, expected)` judges a package against its native input. `OcsfReaderTool.acceptance(report)` gives the verdict.

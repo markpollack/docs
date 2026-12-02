@@ -1,14 +1,14 @@
 ---
 title: "Agent Journal 2.0: CLI Support"
 sidebarTitle: "CLI support"
-description: "Every CLI, route and version in the Agent Journal 2.0 compatibility registry, and what admitted, experimental and historical mean (on main)"
+description: "Every CLI, route and version in the Agent Journal 2.0 compatibility registry, and what admitted and experimental mean"
 ---
 
-<Warning>
-Agent Journal 2.0 is the current Journal line, on main. It is not yet released, and breaking changes are expected before 2.0.0. Checked against `markpollack/agent-journal@453c1d1`, snapshot `2.0.0-20261108.225512-21`.
-</Warning>
+<Note>
+Agent Journal 2.0 is the current Journal line: **2.0.0** is on Maven Central (2026-12-02). Checked against `markpollack/agent-journal@v2.0.0`.
+</Note>
 
-Support is per CLI and launch route, as recorded in the compatibility registry [`compatibility.json`](https://github.com/markpollack/agent-journal/blob/453c1d1/journal-ocsf-writer/src/main/resources/ocsf/compatibility.json). The table below is generated from that file at `453c1d1`: all 20 entries.
+Support is per CLI and launch route, as recorded in the compatibility registry [`compatibility.json`](https://github.com/markpollack/agent-journal/blob/v2.0.0/journal-ocsf-writer/src/main/resources/ocsf/compatibility.json). The table below is generated from that file at `v2.0.0`: all 18 entries.
 
 ## What the labels mean
 
@@ -16,7 +16,6 @@ Support is per CLI and launch route, as recorded in the compatibility registry [
 |---|---|
 | **admitted** | A production standard-output route whose live captures, sanitized replay fixtures, inventories, dispositions, independent oracle profile, mapping catalog and live-scenario roster are all registered |
 | **experimental** | A source route tested on recorded evidence, used as a declared source of a reviewed final-assembly profile or kept for its recordings; not admitted |
-| **historical** | A retired route kept so its recordings replay as tested; never extended |
 
 Admission means the route's normalization is exercised on recorded live input and checked by the independent oracle. It is not approval of every meaning: meanings still marked proposed stay proposed, and the output states what the source did not establish rather than guessing it.
 
@@ -46,15 +45,13 @@ Most entries name one exact CLI version. A version-neutral entry (`"versions": "
 | Junie | session summary | native session file | 3813.7 | experimental | `junie/session-summary/3813.7` |
 | Junie | session events | native session file | 3813.7 | experimental | `junie/session-events/3813.7` |
 | Junie | JSON stream | raw standard output | 3813.7 | experimental | `junie/json-stream/3813.7-stdout` |
-| Claude Code | stream-json | SDK-delivered stream (filtered) | 2.1.299 | historical | `claude-code/stream-json/2.1.299-sdk` |
-| Claude Code | stream-json | SDK-delivered stream (filtered) | 2.1.303 | historical | `claude-code/stream-json/2.1.303-sdk` |
 
 The two version-neutral Codex entries keep "0.166.0" in their ids but select any version.
 
 ## Known limits
 
-- GitHub Copilot CLI's per-response duration and Junie's per-call time carry no vendor-stated unit.
+- GitHub Copilot CLI's per-response duration carries no vendor-stated unit. Junie's per-call time is retained as recorded (client-measured milliseconds on one provider path, 0 meaning not measured), and no duration is derived from it.
 - Junie's cache counters are reported as zero without establishing whether they are measured, so its uncached input is conditional.
 - A Claude Code foreground sub-agent stream that omits one of its messages is not yet detected as incomplete against the vendor's own counts.
 
-Not supported on main: Gemini CLI and Grok CLI capture (the 1.x line has them). Per-CLI support statements live in the repository under [`docs/cli-support`](https://github.com/markpollack/agent-journal/tree/453c1d1/docs/cli-support), for example [Antigravity CLI 1.4.6](https://github.com/markpollack/agent-journal/blob/453c1d1/docs/cli-support/antigravity-cli-1.4.6.md).
+Not supported in 2.0.0: Gemini CLI and Grok CLI capture (the 1.x line has them). What Journal records for each CLI is in the repository under [`docs/cli-records`](https://github.com/markpollack/agent-journal/tree/v2.0.0/docs/cli-records), for example [Antigravity CLI 1.4.6](https://github.com/markpollack/agent-journal/blob/v2.0.0/docs/cli-records/antigravity-cli-1.4.6.md). The retired Claude Code `sdk` route of earlier 2.0 snapshots is removed in 2.0.0.

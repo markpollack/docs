@@ -1,12 +1,12 @@
 ---
 title: "Agent Journal 2.0: Capture"
 sidebarTitle: "Capture"
-description: "Write an Agent Journal 2.0 package by launching a CLI, reading a live stream, replaying a recording, or assembling several sources (on main)"
+description: "Write an Agent Journal 2.0 package by launching a CLI, reading a live stream, replaying a recording, or assembling several sources"
 ---
 
-<Warning>
-Agent Journal 2.0 is the current Journal line, on main. It is not yet released, and breaking changes are expected before 2.0.0. Checked against `markpollack/agent-journal@453c1d1`, snapshot `2.0.0-20261108.225512-21`.
-</Warning>
+<Note>
+Agent Journal 2.0 is the current Journal line: **2.0.0** is on Maven Central (2026-12-02). Checked against `markpollack/agent-journal@v2.0.0`.
+</Note>
 
 `journal-ocsf-writer` writes packages. Its command line is `OcsfWriterTool`; its API is `CliCapture`, `OcsfRunWriter` and `FinalAssembly`.
 
@@ -19,7 +19,7 @@ Agent Journal 2.0 is the current Journal line, on main. It is not yet released, 
 | `replay` | Writes from a recording; see [Getting started](/docs/agent-journal/v2/getting-started) |
 | `assemble` | Combines several declared sources into one final package |
 
-A spec with several sources needs a reviewed final-assembly profile, or `--evidence-log`, which writes an unvalidated evidence log, never a final combined execution.
+A spec with several sources needs a reviewed final-assembly profile, or `--evidence-log REASON`, which writes an unvalidated evidence log, never a final combined execution.
 
 ## Launching a CLI
 

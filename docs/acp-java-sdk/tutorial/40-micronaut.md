@@ -1,6 +1,14 @@
 # Module 40: Micronaut
 
-Make an annotated ACP agent a Micronaut bean with `com.agentclientprotocol:acp-micronaut`: the same application runs as a stdio agent and over Streamable HTTP and WebSocket, with no `@Initialize` method, a Micronaut `@Around` interceptor, and a `Publisher` return.
+Make an annotated ACP agent a Micronaut bean with `com.agentclientprotocol:acp-micronaut`: the same application runs as a stdio agent and over Streamable HTTP and WebSocket on Micronaut's own HTTP server, with no `@Initialize` method, a Micronaut `@Around` interceptor, and a `Publisher` return.
+
+<Note>
+**Changed in SDK 0.83.0:** ACP over HTTP is a route of Micronaut's own HTTP server, behind its filters,
+CORS, TLS and `micronaut-security`, instead of the SDK's Jetty listener on a port of its own. The module
+depends on `micronaut-http-server-netty`, `micronaut-websocket` and `micronaut-serde-jackson` in place of
+`acp-streamable-http-jetty`; the port is `micronaut.server.port` (the `acp.agent.transport.http.listener.*`
+properties are gone), and the demo reads it from `EmbeddedServer.getPort()`.
+</Note>
 
 ## What You'll Learn
 
@@ -171,7 +179,7 @@ try (ApplicationContext client = context(Map.of(
 Each client application in this module sets `acp.agent.enabled=false`, since it shares this module's
 classpath (and so the agent's own bean definition) with the agent application; in production they're
 separate applications entirely. `acp.client.transport.http.uri` and `.websocket.uri` build the other
-two transports the same way, against `acp.agent.transport.type=http`'s listener. Customize the
+two transports the same way, against the agent served with `acp.agent.transport.type=http`. Customize the
 autoconfigured client with an `AcpClientCustomizer` bean, guarded by
 `@Requires(property = "acp.client.transport")` so it's absent from the agent-only application:
 
@@ -195,38 +203,75 @@ interface.
 
 ### Over HTTP: one bean, many connections
 
-Serving ACP over Streamable HTTP and WebSocket needs `com.agentclientprotocol:acp-streamable-http-jetty`
-on the classpath, an optional dependency of `acp-micronaut` this module adds explicitly in its own
-`pom.xml`; without it, stdio is the only transport available.
+From SDK 0.83.0, Micronaut's own HTTP server serves ACP: Streamable HTTP and WebSocket on one path,
+`acp.agent.transport.http.path` (`/acp`), on `micronaut.server.port`, behind Micronaut's filters, CORS,
+TLS and security. It needs three Micronaut modules on the classpath; without them, stdio is the only
+transport available:
 
-As of the listener-key rename, the port (and host) live under `acp.agent.transport.http.listener.*`,
-matching Spring Boot: the listener binds `127.0.0.1` by default unless
-`acp.agent.transport.http.listener.host` says otherwise. An ACP WebSocket is a long-lived session, so
-ACP has its own idle timeout, separate from HTTP keep-alive tuning; the initialize deadline closes
-connections that never start. This module sets both explicitly, at their defaults:
+```xml
+<dependency>
+    <groupId>io.micronaut</groupId>
+    <artifactId>micronaut-http-server-netty</artifactId>
+    <version>${micronaut.version}</version>
+</dependency>
+<dependency>
+    <groupId>io.micronaut</groupId>
+    <artifactId>micronaut-websocket</artifactId>
+    <version>${micronaut.version}</version>
+</dependency>
+<dependency>
+    <groupId>io.micronaut.serde</groupId>
+    <artifactId>micronaut-serde-jackson</artifactId>
+    <version>${micronaut-serde.version}</version>
+</dependency>
+```
+
+`Application` starts a plain context, not `Micronaut.run`, and starts Micronaut's server only when the
+agent is served over HTTP. A stdio agent whose classpath has the server must not start it, or the
+server would hold the process after its input ends:
+
+```java
+static ApplicationContext start(String... args) {
+    ApplicationContext context = ApplicationContext.builder().args(args).mainClass(Application.class).start();
+    if (context.getBean(AcpAgentConfiguration.class).toSettings().servesHttp()) {
+        context.getBean(EmbeddedServer.class).start();
+    }
+    return context;
+}
+```
+
+An ACP WebSocket is a long-lived session, so ACP has its own idle timeout, separate from HTTP keep-alive
+tuning; the initialize deadline closes connections that never start. Micronaut closes a WebSocket that
+is idle for its own timeouts first (5 minutes by default), so the module raises them to match:
 
 ```properties
+acp.agent.transport.type=stdio
+acp.agent.transport.http.path=/acp
+micronaut.server.port=8080
+
 acp.agent.transport.http.web-socket-idle-timeout=30m
 acp.agent.transport.http.initialize-timeout=30s
+micronaut.server.idle-timeout=30m
+micronaut.server.read-idle-timeout=30m
+micronaut.server.write-idle-timeout=30m
 ```
 
 ```java
-try (ApplicationContext agent = context(Map.of(
-        "acp.agent.transport.type", "http",
-        "acp.agent.transport.http.listener.port", 0))) {
-    int port = agent.getBean(AcpAgentRuntime.class).port().orElseThrow();
+try (ApplicationContext agent = Application.start(
+        "--acp.agent.transport.type=http", "--micronaut.server.port=-1")) {
+    int port = agent.getBean(EmbeddedServer.class).getPort();
     // ...
 }
 ```
 
-Port `0` picks a free port; `AcpAgentRuntime.port()` reads back what was actually bound. A
+Port `-1` picks a free port; `EmbeddedServer.getPort()` reads back what was actually bound. A
 Streamable HTTP client and a WebSocket client, each its own application context, connect to the same
-listener; the `@Around` interceptor's call count keeps climbing across both connections, since one
-agent bean serves every connection the listener accepts.
+path; the `@Around` interceptor's call count keeps climbing across both connections, since one agent
+bean serves every connection the server accepts.
 
 ## Source Code
 
-[View on GitHub](https://github.com/markpollack/acp-java-tutorial/tree/fcda8865ce4e995b5270d5c4f197c46cd258a594/module-40-micronaut)
+[View on GitHub](https://github.com/markpollack/acp-java-tutorial/tree/main/module-40-micronaut)
 
 ## Running the Example
 
@@ -234,14 +279,14 @@ agent bean serves every connection the listener accepts.
 ./mvnw package -pl module-40-micronaut -q
 ./mvnw exec:java -pl module-40-micronaut
 
-# The agent application on its own, over stdio or on port 8080:
+# The agent application on its own, over stdio, or on Micronaut's server on port 8080:
 java -jar module-40-micronaut/target/micronaut-agent.jar
 java -jar module-40-micronaut/target/micronaut-agent.jar --acp.agent.transport.type=http
 ```
 
 The demo runs the agent two ways: a stdio client launches the packaged agent as a subprocess, prints
 the derived `initialize` answer, prompts it (through the interceptor), lists sessions, then closes
-one; then the same application serves HTTP and WebSocket on one listener, with a client on each
+one; then the same application serves HTTP and WebSocket on Micronaut's server, with a client on each
 transport talking to the same agent bean. No API key required.
 
 ## Next Module

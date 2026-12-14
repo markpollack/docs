@@ -13,40 +13,48 @@ Receive real-time updates from an agent while it processes your prompt.
 The client registers an update consumer that receives each `SessionUpdate` as it arrives:
 
 ```java
+AtomicInteger updateCount = new AtomicInteger();
 AcpSyncClient client = AcpClient.sync(transport)
-    .sessionUpdateHandler(notification -> {
-        handleSessionUpdate(notification.update());
-    })
+    // A plain Consumer (no Mono): this is a sync handler
+    .sessionUpdateHandler(notification -> handleSessionUpdate(notification, updateCount))
     .build();
 ```
 
-The handler uses `instanceof` to dispatch on the `SessionUpdate` type:
+The handler uses `instanceof` to dispatch on the `SessionUpdate` type, numbering each update:
 
 ```java
-private static void handleSessionUpdate(SessionUpdate update) {
+private static void handleSessionUpdate(SessionNotification notification, AtomicInteger counter) {
+    int count = counter.incrementAndGet();
+    SessionUpdate update = notification.update();
+
     if (update instanceof AgentMessageChunk msg) {
-        System.out.print(((TextContent) msg.content()).text());
+        System.out.print(((TextContent) msg.content()).text());  // streams naturally
     } else if (update instanceof AgentThoughtChunk thought) {
-        System.out.println("[Thought] " +
-            ((TextContent) thought.content()).text());
-    } else if (update instanceof ToolCall tool) {
-        System.out.println("[Tool] " + tool.title() +
-            " (" + tool.status() + ")");
-    } else if (update instanceof ToolCallUpdateNotification toolUpdate) {
-        System.out.println("[Tool Update] " + toolUpdate.title() +
-            " -> " + toolUpdate.status());
+        String text = ((TextContent) thought.content()).text();
+        System.out.println("[" + count + "][Thinking] " + text.trim());
+    } else if (update instanceof ToolCall tc) {
+        System.out.println("[" + count + "][ToolCall] " + tc.title() + " | " + tc.kind() + " | " + tc.status());
+    } else if (update instanceof ToolCallUpdateNotification tcUpdate) {
+        System.out.println("[" + count + "][ToolUpdate] " + tcUpdate.toolCallId() + " -> " + tcUpdate.status());
     } else if (update instanceof Plan plan) {
-        System.out.println("[Plan] " + plan.entries().size() + " steps");
+        System.out.println("[" + count + "][Plan] " + plan.entries().size() + " entries:");
+        plan.entries().forEach(entry ->
+            System.out.println("         - " + entry.content() + " [" + entry.status() + "]"));
     } else if (update instanceof AvailableCommandsUpdate commands) {
-        System.out.println("[Commands] " + commands.availableCommands().size() +
-            " available");
+        System.out.println("[" + count + "][Commands] " + commands.availableCommands().size() + " available");
     } else if (update instanceof CurrentModeUpdate mode) {
-        System.out.println("[Mode] " + mode.currentModeId());
+        System.out.println("[" + count + "][Mode] " + mode.currentModeId());
     } else if (update instanceof UsageUpdate usage) {
-        System.out.println("[Usage] " + usage.used() + "/" + usage.size());
+        System.out.println("[" + count + "][Usage] " + usage.used() + "/" + usage.size() + " tokens");
+    } else if (update instanceof UserMessageChunk userMsg) {
+        System.out.println("[" + count + "][UserEcho] " + ((TextContent) userMsg.content()).text());
+    } else {
+        System.out.println("[" + count + "][" + update.getClass().getSimpleName() + "]");
     }
 }
 ```
+
+After the prompt returns, the demo prints the stop reason and `Total updates received: ` with the count.
 
 ## Session Update Types
 

@@ -12,6 +12,8 @@ See the spec's [Cancellation](https://agentclientprotocol.com/protocol/v1/cancel
 - Writing a cooperative handler that checks for cancellation between steps
 - Why a client-side request timeout now cancels the turn at a Java agent
 - `promptTimeout(Duration)`: the client-side bound a prompt turn needs now that `requestTimeout` no longer provides one
+- Cancelling a turn while the agent waits for the user's permission, which ends `cancelled` from SDK 0.84.0
+- `userResponseTimeout` (SDK 0.83.0), and every timeout the SDK has
 
 ## The Code
 
@@ -21,6 +23,7 @@ See the spec's [Cancellation](https://agentclientprotocol.com/protocol/v1/cancel
 AcpSyncAgent agent = AcpAgent.sync(new StdioAcpAgentTransport())
     .cancelGracePeriod(Duration.ofSeconds(1))     // 60s by default
     .maxPromptDuration(Duration.ofSeconds(3))     // off by default
+    .userResponseTimeout(Duration.ofMinutes(5))   // SDK 0.83.0: for requests a person answers
     .cancelHandler(notification -> cancelled.add(notification.sessionId()))
     .promptHandler((req, ctx) -> {
         cancelled.remove(ctx.getSessionId());
@@ -30,6 +33,9 @@ AcpSyncAgent agent = AcpAgent.sync(new StdioAcpAgentTransport())
             }
             if (req.text().contains("#stubborn")) {
                 return stubborn(ctx);   // ignores session/cancel entirely
+            }
+            if (req.text().contains("#ask")) {
+                return ask(ctx);        // asks permission and waits for the person
             }
             if (req.text().contains("#hang")) {
                 Thread.sleep(Duration.ofMinutes(5).toMillis());  // never answers on its own
@@ -169,6 +175,57 @@ Three behavior changes worth knowing if you're upgrading from 0.18.0:
   failure into `cancelled` is now redundant, not wrong.
 </Note>
 
+### Cancelling while the agent waits for permission (SDK 0.84.0)
+
+The agent asks the user's permission and waits. If the turn is cancelled meanwhile, it ends the turn
+`cancelled`:
+
+```java
+private static AcpSchema.PromptResponse ask(SyncPromptContext ctx) {
+    boolean allowed = ctx.askPermission("delete the build cache");
+    if (cancelled.remove(ctx.getSessionId())) {
+        ctx.sendMessage("the turn was cancelled while I waited for permission; nothing deleted");
+        return new AcpSchema.PromptResponse(AcpSchema.StopReason.CANCELLED);
+    }
+    ctx.sendMessage(allowed ? "build cache deleted" : "not allowed; nothing deleted");
+    return AcpSchema.PromptResponse.endTurn();
+}
+```
+
+The demo's client plays a person who hasn't decided yet: its permission handler never answers
+(`Mono.never()`). The demo then calls `stop.cancel()` on the turn's `CancellationSignal`:
+
+```java
+CancellationSignal stop = new CancellationSignal();
+CompletableFuture<AcpSchema.PromptResponse> asking = client.prompt(prompt(sid, "#ask"), stop).toFuture();
+PERMISSION_ASKED.get().await(5, TimeUnit.SECONDS);
+
+stop.cancel();   // session/cancel first, then the pending permission request answered cancelled
+AcpSchema.PromptResponse answer = asking.get(10, TimeUnit.SECONDS);   // stop reason CANCELLED
+```
+
+From 0.84.0 the client sends `session/cancel` first and only then answers the pending permission
+request `cancelled`. So the agent's cancel handler has run by the time `askPermission` returns, and the
+turn ends `cancelled`. On 0.83.0 the same demo ended `end_turn`, because the answer arrived first.
+
+`userResponseTimeout` (from 0.83.0) is how long the agent waits for a person to answer
+`session/request_permission` or `elicitation/create`, while a file read, a terminal call or an
+extension request still fails at `requestTimeout`. A person may take minutes; this agent allows five.
+
+### The SDK's timeouts
+
+All are Java SDK policy; ACP defines none.
+
+| Side | Setting | Bounds | Default |
+|---|---|---|---|
+| client | `requestTimeout` | each request, except `session/prompt` | 60 s |
+| client | `promptTimeout` | one whole prompt turn | none |
+| client | `sessionSetupTimeout` (0.84.0) | `session/new`, `load`, `resume`, `fork`, for an agent slow to start a session, such as an agentic CLI started through `npx` ([Module 19](/docs/acp-java-sdk/tutorial/19-mcp-servers)) | `requestTimeout` |
+| agent | `requestTimeout` | each request to the client | 60 s |
+| agent | `userResponseTimeout` (0.83.0) | `session/request_permission` and `elicitation/create`, which a person answers | `requestTimeout` |
+| agent | `cancelGracePeriod` | a handler's time to answer after `session/cancel` | 60 s |
+| agent | `maxPromptDuration` | one turn, answered `-32800` | none |
+
 ## Source Code
 
 [View on GitHub](https://github.com/markpollack/acp-java-tutorial/tree/main/module-35-cancellation-timeouts)
@@ -180,7 +237,7 @@ Three behavior changes worth knowing if you're upgrading from 0.18.0:
 ./mvnw exec:java -pl module-35-cancellation-timeouts
 ```
 
-The demo runs all four scenarios with short timeouts (1s grace period, 3s max duration) so it finishes in a few seconds. No API key required.
+The demo runs all five scenarios with short timeouts (1s grace period, 3s max duration) so it finishes in a few seconds. No API key required.
 
 ## Next Module
 

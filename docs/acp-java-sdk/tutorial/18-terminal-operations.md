@@ -19,27 +19,43 @@ Execute shell commands on the client through the terminal API.
 // needed either way.
 AcpSyncClient client = AcpClient.sync(transport)
     .createTerminalHandler(req -> {
-        List<String> cmd = new ArrayList<>();
-        cmd.add(req.command());
-        if (req.args() != null) cmd.addAll(req.args());
+        String terminalId = UUID.randomUUID().toString();
+        try {
+            List<String> cmd = new ArrayList<>();
+            cmd.add(req.command());
+            if (req.args() != null) cmd.addAll(req.args());
 
-        Process process = new ProcessBuilder(cmd)
-            .redirectErrorStream(true)
-            .start();
+            Process process = new ProcessBuilder(cmd)
+                .redirectErrorStream(true)
+                .start();
 
-        terminals.put(terminalId, process);
-        return new CreateTerminalResponse(terminalId);
+            // Drain the output as it arrives, so terminal/output can return what the command
+            // has printed so far
+            StringBuilder output = new StringBuilder();
+            Thread outputReader = new Thread(() -> { /* append each line to output */ });
+            terminals.put(terminalId, new TerminalState(process, outputReader, output, null));
+            outputReader.start();
+            return new CreateTerminalResponse(terminalId);
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to create terminal: " + e.getMessage());
+        }
     })
     .waitForTerminalExitHandler(req -> {
-        Process process = terminals.get(req.terminalId()).process();
-        int exitCode = process.waitFor();
-        return new WaitForTerminalExitResponse(exitCode, null);
+        TerminalState state = terminals.get(req.terminalId());
+        try {
+            int exitCode = state.process().waitFor();
+            // Wait for the reader to drain the last of the output
+            state.outputReader().join();
+            return new WaitForTerminalExitResponse(exitCode, null);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return new WaitForTerminalExitResponse(-1, null);
+        }
     })
     .terminalOutputHandler(req -> {
-        // Drained live by a reader thread as the process writes, not read only at the end,
+        // Drained live by the reader thread as the process writes, not read only at the end,
         // so a terminal/output call mid-run sees everything printed so far
-        String output = capturedOutput.get(req.terminalId());
-        return new TerminalOutputResponse(output, false, null);
+        return new TerminalOutputResponse(terminals.get(req.terminalId()).outputSoFar(), false, null);
     })
     .killTerminalHandler(req -> {
         // Ends a still-running command early; the terminal stays valid, so its output can
@@ -82,6 +98,14 @@ right after exit still sees the command's last lines.
         return PromptResponse.endTurn();
     }
 
+    // Extract the command to run (format: "run <command>")
+    String text = req.text();
+    if (!text.startsWith("run ")) {
+        context.sendMessage("Usage: 'run <command>' to execute a shell command");
+        return PromptResponse.endTurn();
+    }
+    String command = text.substring(4);
+
     String terminalId = null;
     try {
         // Step 1: Create terminal
@@ -100,7 +124,7 @@ right after exit still sees the command's last lines.
         var outputResp = context.client().getTerminalOutput(
             new TerminalOutputRequest(context.getSessionId(), terminalId));
 
-        context.sendMessage("Exit: " + exitResp.exitCode() +
+        context.sendMessage("Exit code: " + exitResp.exitCode() +
             "\nOutput:\n" + outputResp.output());
     } finally {
         // Step 4: Always release

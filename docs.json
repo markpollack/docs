@@ -4,6 +4,18 @@
   "name": "Pollack AI Lab",
   "redirects": [
     {
+      "source": "/docs/acp-java-sdk/tutorial/13-agent-handlers",
+      "destination": "/docs/acp-java-sdk/tutorial"
+    },
+    {
+      "source": "/docs/acp-java-sdk/tutorial/28-zed-integration",
+      "destination": "/docs/acp-java-sdk/tutorial/29-jetbrains-integration"
+    },
+    {
+      "source": "/docs/acp-java-sdk/tutorial/30-vscode-integration",
+      "destination": "/docs/acp-java-sdk/tutorial/29-jetbrains-integration"
+    },
+    {
       "source": "/docs/agent-client/reference/gemini-reference",
       "destination": "/docs/agent-client/reference/antigravity-reference"
     },
@@ -387,7 +399,6 @@
                       "docs/acp-java-sdk/tutorial/10-cancellation",
                       "docs/acp-java-sdk/tutorial/11-error-handling",
                       "docs/acp-java-sdk/tutorial/12-echo-agent",
-                      "docs/acp-java-sdk/tutorial/13-agent-handlers",
                       "docs/acp-java-sdk/tutorial/14-sending-updates",
                       "docs/acp-java-sdk/tutorial/15-agent-requests",
                       "docs/acp-java-sdk/tutorial/16-in-memory-testing",
@@ -402,9 +413,7 @@
                       "docs/acp-java-sdk/tutorial/25-ai-chatbot-agent",
                       "docs/acp-java-sdk/tutorial/26-spring-ai-chatbot",
                       "docs/acp-java-sdk/tutorial/27-langchain4j-chatbot",
-                      "docs/acp-java-sdk/tutorial/28-zed-integration",
                       "docs/acp-java-sdk/tutorial/29-jetbrains-integration",
-                      "docs/acp-java-sdk/tutorial/30-vscode-integration",
                       "docs/acp-java-sdk/tutorial/31-elicitation",
                       "docs/acp-java-sdk/tutorial/32-agent-client",
                       {

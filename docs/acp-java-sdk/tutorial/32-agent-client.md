@@ -61,6 +61,12 @@ public class AgentClientAgent {
                 .defaultOptions(options)
                 .build()) {
 
+            if (!model.isAvailable()) {
+                context.sendMessage("The Claude CLI isn't available. Install it and run `claude` "
+                    + "once to log in, then try again.");
+                return PromptResponse.endTurn();
+            }
+
             // AgentClient drives the model through as many tool-using turns as the goal needs
             AgentClientResponse response = AgentClient.create(model)
                 .goal(request.text())
@@ -111,7 +117,7 @@ Plug it in like the other agents ([Module 29](/docs/acp-java-sdk/tutorial/29-jet
 
 ## Source Code
 
-[View on GitHub](https://github.com/markpollack/acp-java-tutorial/tree/fcda8865ce4e995b5270d5c4f197c46cd258a594/module-32-agent-client)
+[View on GitHub](https://github.com/markpollack/acp-java-tutorial/tree/main/module-32-agent-client)
 
 ## Running the Example
 

@@ -22,6 +22,7 @@ invoked:
 
 ```java
 AcpSyncClient client = AcpClient.sync(transport)
+    .requestTimeout(Duration.ofSeconds(60))
     .readTextFileHandler(req -> {
         Path path = Path.of(req.path());
         if (!Files.exists(path)) {
@@ -29,11 +30,21 @@ AcpSyncClient client = AcpClient.sync(transport)
             throw new AcpProtocolException(AcpErrorCodes.RESOURCE_NOT_FOUND,
                     "File not found: " + req.path());
         }
-        return new ReadTextFileResponse(Files.readString(path));
+        try {
+            return new ReadTextFileResponse(Files.readString(path));
+        }
+        catch (IOException e) {
+            throw new RuntimeException("Failed to read file: " + e.getMessage(), e);
+        }
     })
     .writeTextFileHandler(req -> {
-        Files.writeString(Path.of(req.path()), req.content());
-        return new WriteTextFileResponse();
+        try {
+            Files.writeString(Path.of(req.path()), req.content());
+            return new WriteTextFileResponse();
+        }
+        catch (IOException e) {
+            throw new RuntimeException("Failed to write file: " + e.getMessage(), e);
+        }
     })
     .sessionUpdateHandler(notification -> { /* handle updates */ })
     .build();

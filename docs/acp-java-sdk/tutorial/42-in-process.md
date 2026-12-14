@@ -232,7 +232,7 @@ One test per framework runs the same round trip, permission request included:
 
 ## Source Code
 
-[View on GitHub](https://github.com/markpollack/acp-java-tutorial/tree/fcda8865ce4e995b5270d5c4f197c46cd258a594/module-42-in-process)
+[View on GitHub](https://github.com/markpollack/acp-java-tutorial/tree/main/module-42-in-process)
 
 See the framework pages for every in-process setting:
 [Spring Boot](/docs/acp-java-sdk/autoconfig#in-process-the-agent-and-your-own-client),

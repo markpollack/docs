@@ -94,7 +94,9 @@ AcpSyncAgent agent = AcpAgent.sync(transport)
         if (state != null) {
             state.messages().add(req.text());
         }
-        context.sendMessage("Active sessions: " + sessions.size() + "\n"
+        int msgCount = state != null ? state.messages().size() : 0;
+        context.sendMessage("Session " + req.sessionId() + " | Message #" + msgCount + "\n"
+            + "Active sessions: " + sessions.size() + "\n"
             + "You said: " + req.text() + "\n");
         return PromptResponse.endTurn();
     })

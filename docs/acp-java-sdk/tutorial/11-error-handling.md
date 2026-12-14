@@ -30,8 +30,17 @@ On the **agent side**, throw `AcpProtocolException` with a standard error code. 
 
 ```java
 // Agent: throw protocol errors
+.initializeHandler(req -> InitializeResponse.ok(AgentCapabilities.builder().loadSession().build()))
+.loadSessionHandler(req -> {
+    if (!sessions.containsKey(req.sessionId())) {
+        throw new AcpProtocolException(
+            AcpErrorCodes.RESOURCE_NOT_FOUND,
+            "Session not found: " + req.sessionId());
+    }
+    return new LoadSessionResponse(null, null);
+})
 .promptHandler((req, context) -> {
-    String text = /* extract text from prompt */;
+    String text = req.text();
 
     if (text.contains("invalid")) {
         throw new AcpProtocolException(
@@ -45,6 +54,12 @@ On the **agent side**, throw `AcpProtocolException` with a standard error code. 
             "Simulated internal error");
     }
 
+    if (text.contains("authenticate")) {
+        throw new AcpProtocolException(
+            AcpErrorCodes.AUTHENTICATION_REQUIRED,
+            "Authentication required for this operation");
+    }
+
     context.sendMessage("Success! Processed: " + text);
     return PromptResponse.endTurn();
 })
@@ -56,11 +71,14 @@ On the **agent side**, throw `AcpProtocolException` with a standard error code. 
 
 | Code | Constant | When to Use |
 |------|----------|-------------|
+| `-32700` | `PARSE_ERROR` | A message that isn't valid JSON |
+| `-32601` | `METHOD_NOT_FOUND` | A method the receiver doesn't serve |
 | `-32602` | `INVALID_PARAMS` | Bad input from client |
 | `-32603` | `INTERNAL_ERROR` | Unexpected agent failure; its own message reaches the client only when it's thrown as `AcpProtocolException` explicitly, as in the example above. Any other exception is answered with the generic message "Internal error," its own message withheld, and logged on the agent's own side |
 | `-32600` | `INVALID_REQUEST` | A request invalid in the session's current state, including a second prompt sent while one is already running |
 | `-32000` | `AUTHENTICATION_REQUIRED` | Client must authenticate before the agent will do this work |
 | `-32002` | `RESOURCE_NOT_FOUND` | Unknown session, file, or other resource |
+| `-32800` | `REQUEST_CANCELLED` | The work was stopped: the caller cancelled it with `$/cancel_request`, or a prompt ran past the agent's `maxPromptDuration` |
 
 See the [0.80.0 migration guide](/docs/acp-java-sdk/migration-0.80) if you're carrying forward code that used `SESSION_NOT_FOUND`, `PERMISSION_DENIED`, `CAPABILITY_NOT_SUPPORTED`, `NOT_INITIALIZED`, or `CONCURRENT_PROMPT`: those names and codes changed or were removed.
 

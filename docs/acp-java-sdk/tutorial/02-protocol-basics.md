@@ -49,10 +49,8 @@ var initResponse = client.initialize();
 
 System.out.println("Protocol version: " + initResponse.protocolVersion());
 System.out.println("Agent capabilities: " + initResponse.agentCapabilities());
-System.out.println("Existing sessions: " + initResponse.sessionIds().size());
 // Output: Protocol version: 1
 //         Agent capabilities: AgentCapabilities[...]
-//         Existing sessions: 0
 ```
 
 <Note>

@@ -89,6 +89,7 @@ List<String> command = new ArrayList<>(List.of("java", "-jar", jar));
 command.addAll(method.args());
 ProcessBuilder pb = new ProcessBuilder(command).redirectErrorStream(true);
 pb.environment().putAll(method.env());
+pb.environment().put("ACP_TUTORIAL_CREDENTIALS", credentials.toString()); // as the agent was launched
 Process login = pb.start();
 // the client shows the terminal to the user; this demo types a name into its input
 login.waitFor(30, TimeUnit.SECONDS);
@@ -102,7 +103,12 @@ The login stores credentials where the running agent process can find them; the 
 @Logout
 AcpSchema.LogoutResponse logout(AcpSchema.LogoutRequest req) {
     apiKeyUser = null;
-    Files.deleteIfExists(credentials);
+    try {
+        Files.deleteIfExists(credentials);
+    }
+    catch (IOException e) {
+        throw new UncheckedIOException(e);
+    }
     return new AcpSchema.LogoutResponse();
 }
 ```
@@ -126,7 +132,8 @@ AcpSyncClient client = AcpClient.sync(transport)
         .build();
 
 AcpSchema.InitializeResponse init = client.initialize();
-System.out.println("agentInfo (from @AcpAgent): " + init.agentInfo().name() + " " + init.agentInfo().version());
+System.out.println("initialize: agentInfo " + init.agentInfo().name() + " " + init.agentInfo().version()
+        + " (from @AcpAgent); the agent offers");
 for (AcpSchema.AuthMethod method : init.authMethods()) {
     if (method instanceof AcpSchema.AuthMethodTerminal t) {
         // run the agent program with t.args() and t.env()

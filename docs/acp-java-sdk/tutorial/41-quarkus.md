@@ -155,7 +155,7 @@ an editor actually launches in production. Develop a stdio agent in tests, or ov
 
 ## Source Code
 
-[View on GitHub](https://github.com/markpollack/acp-java-tutorial/tree/fcda8865ce4e995b5270d5c4f197c46cd258a594/module-41-quarkus)
+[View on GitHub](https://github.com/markpollack/acp-java-tutorial/tree/main/module-41-quarkus)
 
 ## Running the Example
 

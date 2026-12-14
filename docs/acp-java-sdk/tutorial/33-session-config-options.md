@@ -62,11 +62,18 @@ AcpSchema.NewSessionResponse newSession(AcpSchema.NewSessionRequest req, Negotia
 }
 
 @SetSessionConfigOption
-AcpSchema.SetSessionConfigOptionResponse setConfigOption(@ConfigId String id, @ConfigValue Object value,
-        @SessionId String sessionId) {
+AcpSchema.SetSessionConfigOptionResponse setConfigOption(@SessionId String sessionId, @ConfigId String id,
+        @ConfigValue Object value) {
     // A value of the wrong kind for the parameter's type is rejected with -32602 before this
     // method is even called; Object here accepts either kind and dispatches on id.
     return new AcpSchema.SetSessionConfigOptionResponse(settings.apply(sessionId, id, value));
+}
+
+@SetSessionMode
+AcpSchema.SetSessionModeResponse setMode(AcpSchema.SetSessionModeRequest req) {
+    // A client that only knows session modes still works: same state.
+    settings.applyMode(req);
+    return new AcpSchema.SetSessionModeResponse();
 }
 
 @Prompt
@@ -74,6 +81,8 @@ AcpSchema.PromptResponse prompt(AcpSchema.PromptRequest req, @SessionId String s
         SyncPromptContext ctx, AcpSyncAgent agent) {
     List<AcpSchema.SessionConfigOption> changed = settings.fallBackIfRateLimited(sessionId);
     if (changed != null) {
+        ctx.sendThought(SessionSettings.PREVIEW_MODEL + " is rate limited; falling back to "
+                + SessionSettings.FALLBACK_MODEL);
         // Agent-initiated change: push the full list, here through the connection's agent.
         agent.sendSessionUpdate(sessionId, new AcpSchema.ConfigOptionUpdate(changed));
     }
@@ -113,6 +122,8 @@ AcpSyncAgent agent = AcpAgent.sync(new StdioAcpAgentTransport())
         List<AcpSchema.SessionConfigOption> changed = settings.fallBackIfRateLimited(ctx.getSessionId());
         if (changed != null) {
             // The agent changed a setting on its own: tell the client, with the full list.
+            ctx.sendThought(SessionSettings.PREVIEW_MODEL + " is rate limited; falling back to "
+                    + SessionSettings.FALLBACK_MODEL);
             ctx.sendSessionUpdate(new AcpSchema.ConfigOptionUpdate(changed));
         }
         ctx.sendMessage(settings.answer(ctx.getSessionId(), "builder agent"));

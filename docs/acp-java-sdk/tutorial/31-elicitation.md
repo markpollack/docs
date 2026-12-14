@@ -52,8 +52,12 @@ AcpAsyncAgent agent = AcpAgent.async(transport)
                 // with equals, never ==
                 if (ElicitationAction.ACCEPT.equals(response.action())) {
                     var content = response.content();
-                    return context.sendMessage("Project configured: "
-                            + content.get("name") + " (" + content.get("template") + ")\n")
+                    return context.sendMessage("Project configured!\n"
+                            + "  Name: " + content.get("name") + "\n"
+                            + "  Template: " + content.get("template") + "\n"
+                            + "  Features: " + content.get("features") + "\n"
+                            + "  Java: " + content.get("javaVersion") + "\n"
+                            + "  Git: " + content.get("gitInit") + "\n")
                         .then(Mono.just(PromptResponse.endTurn()));
                 }
                 // DECLINE or CANCEL
@@ -109,11 +113,11 @@ var caps = ClientCapabilities.builder()
 AcpSyncClient client = AcpClient.sync(transport)
     .clientCapabilities(caps)
     .createElicitationHandler(req -> {
-        System.out.println("Agent asks: " + req.message());
+        System.out.println("  [Elicitation] Agent asks: " + req.message());
 
         if (AcpSchema.CreateElicitationRequest.MODE_URL.equals(req.mode())) {
             // A real client shows the URL and opens it in a browser if the user agrees.
-            System.out.println("URL mode: open " + req.url() + " (id " + req.elicitationId() + ")");
+            System.out.println("  [Elicitation] URL mode: open " + req.url() + " (id " + req.elicitationId() + ")");
             return CreateElicitationResponse.accept();  // no content for URL mode
             // or CreateElicitationResponse.decline()
         }
@@ -129,7 +133,7 @@ AcpSyncClient client = AcpClient.sync(transport)
     // URL mode: the agent reports that the external interaction finished.
     // Ignore ids you do not know or have already completed.
     .completeElicitationHandler(done ->
-            System.out.println("elicitation/complete for " + done.elicitationId()))
+            System.out.println("  [Elicitation] elicitation/complete for " + done.elicitationId()))
     .build();
 
 client.initialize();

@@ -13,17 +13,33 @@ Handle permission requests from agents on the client side.
 When an agent wants to perform a sensitive operation (like writing a file or running a command), it can ask the client for permission first. The client registers a `requestPermissionHandler` that receives the request details and a list of options (allow once, allow always, reject). Your handler decides which option to select — typically by showing a dialog to the user:
 
 ```java
+var scanner = new Scanner(System.in);
 AcpSyncClient client = AcpClient.sync(transport)
+    .requestTimeout(Duration.ofMinutes(2))  // the user needs time to respond
     .requestPermissionHandler(req -> {
-        System.out.println("Agent wants to: " + req.toolCall().title());
-        System.out.println("Options:");
-        for (var option : req.options()) {
-            System.out.println("  " + option.id() + ": " +
-                option.name() + " (" + option.kind() + ")");
+        if (req.toolCall() != null) {
+            System.out.println("Tool: " + req.toolCall().title());
+            System.out.println("Kind: " + req.toolCall().kind());
         }
-        // Auto-approve with first option
-        return new RequestPermissionResponse(
-            req.options().getFirst().id());
+        List<PermissionOption> options = req.options();
+        for (int i = 0; i < options.size(); i++) {
+            PermissionOption opt = options.get(i);
+            System.out.printf("  [%d] %s (%s) - %s%n", i + 1, opt.name(), opt.optionId(), opt.kind());
+        }
+        System.out.println("  [0] Cancel");
+
+        // Read the user's choice; 0 or invalid input cancels
+        try {
+            int choice = Integer.parseInt(scanner.nextLine().trim());
+            if (choice >= 1 && choice <= options.size()) {
+                return new RequestPermissionResponse(
+                    new PermissionSelected(options.get(choice - 1).optionId()));
+            }
+        }
+        catch (NumberFormatException e) {
+            // invalid input
+        }
+        return new RequestPermissionResponse(new PermissionCancelled());
     })
     .readTextFileHandler(req -> /* file handler */)
     .writeTextFileHandler(req -> /* file handler */)

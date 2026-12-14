@@ -27,18 +27,24 @@ AcpAsyncClient client = AcpClient.async(transport)
     .build();
 
 // Chain operations reactively with flatMap
+CountDownLatch done = new CountDownLatch(1);
 client.initialize()
     .flatMap(init -> client.newSession(
         new NewSessionRequest(System.getProperty("user.dir"), List.of())))
     .flatMap(session -> client.prompt(
         new PromptRequest(session.sessionId(),
-            List.of(new TextContent("What is 2+2?")))))
+            List.of(new TextContent("What is 2+2? Reply with just the number.")))))
     .flatMap(response -> client.closeGracefully())
+    .doOnTerminate(done::countDown)
     .subscribe(
         unused -> {},
         error -> System.err.println("Error: " + error.getMessage()),
-        () -> System.out.println("Done!")
+        () -> System.out.println("\nAsync pipeline complete!")
     );
+
+// main would return before the pipeline finishes: wait for it. A real reactive application
+// composes further instead of blocking.
+done.await(60, TimeUnit.SECONDS);
 ```
 
 ## Sync vs Async Comparison

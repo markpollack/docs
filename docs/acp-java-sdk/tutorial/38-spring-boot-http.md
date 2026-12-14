@@ -140,7 +140,7 @@ lifecycle, so the WebSocket run works the same as the Streamable HTTP one.
 
 ## Source Code
 
-[View on GitHub](https://github.com/markpollack/acp-java-tutorial/tree/fcda8865ce4e995b5270d5c4f197c46cd258a594/module-38-spring-boot-http)
+[View on GitHub](https://github.com/markpollack/acp-java-tutorial/tree/main/module-38-spring-boot-http)
 
 ## Running the Example
 

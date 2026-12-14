@@ -84,4 +84,4 @@ export ANTHROPIC_API_KEY=sk-ant-...
 
 ## Next Module
 
-[Module 28: Zed Integration](/docs/acp-java-sdk/tutorial/28-zed-integration) — run your agent inside the Zed editor.
+[Module 29: Run it in your IDE](/docs/acp-java-sdk/tutorial/29-jetbrains-integration) — run your agent inside IntelliJ, Zed or VS Code.

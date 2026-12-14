@@ -13,10 +13,20 @@ Deep dive into prompt requests and response handling.
 `PromptRequest` takes a session ID (from Module 03) and a list of content items. The response includes a `StopReason` that tells you why the agent stopped generating: check this to know if the response is complete, truncated, or refused. A session update consumer prints the agent's streamed answer as it arrives, so each prompt's response is visible, not just its stop reason:
 
 ```java
+// Print the agent's streamed answer, so each prompt's response is visible
+AcpSyncClient client = AcpClient.sync(transport)
+    .sessionUpdateHandler(notification -> {
+        if (notification.update() instanceof AgentMessageChunk msg
+                && msg.content() instanceof TextContent text) {
+            System.out.print(text.text());
+        }
+    })
+    .build();
+
 // Send a prompt with text content
 var response = client.prompt(new PromptRequest(
     session.sessionId(),
-    List.of(new TextContent("Explain ACP in one sentence."))
+    List.of(new TextContent("What is 2+2? Reply with just the number."))
 ));
 
 System.out.println("Stop reason: " + response.stopReason());
@@ -31,6 +41,7 @@ System.out.println("Stop reason: " + response.stopReason());
 |------------|------------|-------------|
 | `END_TURN` | `end_turn` | Agent finished responding normally |
 | `MAX_TOKENS` | `max_tokens` | Token limit reached |
+| `MAX_TURN_REQUESTS` | `max_turn_requests` | Too many model requests in one turn |
 | `REFUSAL` | `refusal` | Agent refused the request |
 | `CANCELLED` | `cancelled` | Prompt was cancelled by the client |
 

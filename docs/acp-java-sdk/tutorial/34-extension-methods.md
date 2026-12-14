@@ -28,11 +28,23 @@ public final class Extensions {
     public static final String STATUS = "_acptutorial/status";              // notification, raw
     public static final String ACK = "_acptutorial/ack";                    // notification, raw
 
+    // nobody serves it: requests to it are answered -32601 (method not found)
+    public static final String NOT_SERVED = "_acptutorial/not_served";
+
     public record WordCountParams(String text) {}
     public record WordCountResult(int words, int characters) {}
     public record LogEvent(String level, String message) {}
     public record SelectionQuery(String file) {}
     public record Selection(String file, int startLine, int endLine, String text) {}
+
+    // An insertion-ordered map, so the JSON (and the demo's output) keeps a stable field order
+    public static Map<String, Object> ordered(Object... keysAndValues) {
+        Map<String, Object> map = new LinkedHashMap<>();
+        for (int i = 0; i < keysAndValues.length; i += 2) {
+            map.put((String) keysAndValues[i], keysAndValues[i + 1]);
+        }
+        return map;
+    }
 }
 ```
 
@@ -97,7 +109,7 @@ AcpSchema.PromptResponse prompt(AcpSchema.PromptRequest req, SyncPromptContext c
         ctx.sendThought("the client does not serve " + Extensions.NOT_SERVED + " (code " + e.getCode() + ")");
     }
     ctx.sendMessage("Reviewed " + selection.file() + " lines " + selection.startLine() + "-"
-            + selection.endLine() + ": '" + selection.text() + "' looks fine.");
+            + selection.endLine() + ": '" + selection.text() + "' looks fine (annotated agent).");
     return AcpSchema.PromptResponse.endTurn();
 }
 ```
@@ -116,8 +128,12 @@ AcpSyncClient client = AcpClient.sync(transport)
     .extRequestHandler(Extensions.SELECTION, new TypeRef<SelectionQuery>() {}, query ->
             new Selection(query.file(), 12, 14, "int total = a + b;"))
     // Agent -> client, raw notifications: params arrive as a Map.
-    .extNotificationHandler(Extensions.STATUS, status -> System.out.println("status: " + status))
-    .extNotificationHandler(Extensions.ACK, ack -> acks.countDown())
+    .extNotificationHandler(Extensions.STATUS, status ->
+            System.out.println("  [client] " + Extensions.STATUS + " notification: " + status))
+    .extNotificationHandler(Extensions.ACK, ack -> {
+        System.out.println("  [client] " + Extensions.ACK + " notification: " + ack);
+        acks.countDown();
+    })
     .build();
 
 client.initialize();
@@ -147,7 +163,7 @@ try {
     client.sendExtRequest("acptutorial/word_count", Map.of()); // missing the leading "_"
 }
 catch (IllegalArgumentException e) {
-    System.out.println("refused locally, nothing was sent");
+    System.out.println("'acptutorial/word_count' refused locally: IllegalArgumentException");
 }
 ```
 

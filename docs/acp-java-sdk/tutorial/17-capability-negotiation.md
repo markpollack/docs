@@ -4,7 +4,7 @@ Client and agent agree on what each supports during initialization.
 
 ## What You'll Learn
 
-- Advertising `ClientCapabilities` during `initialize()`
+- Advertising `ClientCapabilities` on the client builder
 - Checking `NegotiatedCapabilities` from the agent side
 - Graceful degradation when a capability is missing
 
@@ -25,10 +25,20 @@ AcpSyncClient client = AcpClient.sync(transport)
     .clientCapabilities(clientCaps)
     // A handler for each advertised capability, and only those: build() fails naming any
     // advertised capability with no handler, and warns about a handler for one not advertised.
-    .readTextFileHandler(req -> new ReadTextFileResponse(Files.readString(Path.of(req.path()))))
+    .readTextFileHandler(req -> {
+        try {
+            return new ReadTextFileResponse(Files.readString(Path.of(req.path())));
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to read file: " + req.path(), e);
+        }
+    })
     .writeTextFileHandler(req -> {
-        Files.writeString(Path.of(req.path()), req.content());
-        return new WriteTextFileResponse();
+        try {
+            Files.writeString(Path.of(req.path()), req.content());
+            return new WriteTextFileResponse();
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to write file: " + req.path(), e);
+        }
     })
     .build();
 
@@ -37,9 +47,15 @@ client.initialize();
 // Check what the agent supports
 NegotiatedCapabilities agentCaps = client.getAgentCapabilities();
 System.out.println("loadSession: " + agentCaps.supportsLoadSession());
+System.out.println("imageContent: " + agentCaps.supportsImageContent());
+System.out.println("audioContent: " + agentCaps.supportsAudioContent());
+System.out.println("embeddedContext: " + agentCaps.supportsEmbeddedContext());
 System.out.println("mcpHttp: " + agentCaps.supportsMcpHttp());
 System.out.println("mcpSse: " + agentCaps.supportsMcpSse());
 ```
+
+The demo runs three clients: full file capabilities, read-only, and minimal. Each registers only the
+handlers it advertises.
 
 <Note>
 As of 0.80.0, `initialize(InitializeRequest)` is removed: capabilities (and now `clientInfo`) are set only on the client builder, and `initialize()` sends them. See the [0.80.0 migration guide](/docs/acp-java-sdk/migration-0.80).

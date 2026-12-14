@@ -33,17 +33,18 @@ The same ACP Spring Boot starter as Module 23, plus one Spring AI model starter:
 <Note>
 As of 0.80.0, the starter is a module of the ACP Java SDK itself (`com.agentclientprotocol`, replacing
 `org.springaicommunity`); see the [0.80.0 migration guide](/docs/acp-java-sdk/migration-0.80). The
-downloadable module builds against the released starter (SDK 0.18.0) by default; build with
-`-Psdk-candidate` to use the SDK's own starter at the coordinates shown above.
+downloadable module builds against the released SDK 0.84.0 and its starter, whose version the
+tutorial's parent POM manages.
 </Note>
 
 ## The Agent
 
 The ACP methods are identical to Module 23's echo bean (and, as of 0.80.0, need no `@Initialize`
-either). The only difference is the body of `@Prompt`:
+either). Like it, the class carries `@AcpAgent` alone, with no `@Component`: from SDK 0.82.0 the
+starter makes every `@AcpAgent` class in the application's packages a bean. The only difference is the
+body of `@Prompt`:
 
 ```java
-@Component
 @AcpAgent(name = "spring-ai-chatbot", version = "1.0")
 public class ChatbotAgentBean {
 

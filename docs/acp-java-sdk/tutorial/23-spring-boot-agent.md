@@ -23,7 +23,7 @@ Add the ACP Spring Boot Starter:
 <dependency>
     <groupId>com.agentclientprotocol</groupId>
     <artifactId>acp-spring-boot-starter</artifactId>
-    <version>0.82.0</version>
+    <version>0.84.0</version>
 </dependency>
 ```
 
@@ -33,9 +33,9 @@ As of 0.80.0, the starter is a module of the ACP Java SDK itself (`com.agentclie
 `acp-json-jackson3`, so you add no JSON dependency yourself.
 
 <Note>
-The downloadable module builds against the released SDK 0.82.0 and its starter at the coordinates
-shown above. Set `ACP_SDK_CANDIDATE` (or build with `-Psdk-candidate`) to build against the SDK's
-`main` snapshot, `0.83.0-SNAPSHOT`, instead.
+The downloadable module builds against the released SDK 0.84.0 and its starter at the coordinates
+shown above. To try an unreleased SDK, `./mvnw install` it from its own checkout and build the tutorial
+with `-Dacp-sdk.version=<its version>`.
 </Note>
 
 ## The Agent
@@ -155,4 +155,4 @@ The `keep-alive` setting is essential. Without it, the Spring Boot application s
 
 [Module 24: Spring Boot Client](/docs/acp-java-sdk/tutorial/24-spring-boot-client) — use the autoconfigured client to connect to agents.
 
-[View on GitHub](https://github.com/markpollack/acp-java-tutorial/tree/fcda8865ce4e995b5270d5c4f197c46cd258a594/module-23-spring-boot-agent)
+[View on GitHub](https://github.com/markpollack/acp-java-tutorial/tree/main/module-23-spring-boot-agent)

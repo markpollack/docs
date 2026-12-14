@@ -92,12 +92,12 @@ JSON mapper from the classpath, so add a JSON module beside it:
 <dependency>
     <groupId>com.agentclientprotocol</groupId>
     <artifactId>acp-core</artifactId>
-    <version>0.82.0</version>
+    <version>0.84.0</version>
 </dependency>
 <dependency>
     <groupId>com.agentclientprotocol</groupId>
     <artifactId>acp-json-jackson2</artifactId>
-    <version>0.82.0</version>
+    <version>0.84.0</version>
 </dependency>
 ```
 
@@ -108,7 +108,7 @@ this module no longer depends on `acp-test`. `acp-test` keeps `MockAcpAgent` and
 
 ## Source Code
 
-[View on GitHub](https://github.com/markpollack/acp-java-tutorial/tree/fcda8865ce4e995b5270d5c4f197c46cd258a594/module-16-in-memory-testing)
+[View on GitHub](https://github.com/markpollack/acp-java-tutorial/tree/main/module-16-in-memory-testing)
 
 ## Running the Example
 

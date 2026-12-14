@@ -40,14 +40,16 @@ The prompt handler uses `SyncPromptContext` convenience methods:
             PermissionOptionKind.REJECT_ONCE)
     );
 
+    context.sendMessage("Requesting permission to create summary.txt...\n");
     var permissionResponse = context.client().requestPermission(
         new RequestPermissionRequest(sessionId, toolCall, options));
 
-    context.sendMessage("Permission: " + permissionResponse.outcome() + "\n");
+    context.sendMessage("Permission response: " + permissionResponse.outcome() + "\n");
 
     // 3. Write a file (convenience method)
     context.writeFile("summary.txt",
-        "Created by the FileRequestingAgent.\n");
+        "This file was created by the FileRequestingAgent.\n"
+            + "It demonstrates the writeFile API in ACP.\n");
 
     context.sendMessage("Successfully wrote summary.txt!\n");
     return PromptResponse.endTurn();
@@ -61,17 +63,26 @@ The client registers handlers to respond to agent requests:
 ```java
 AcpSyncClient client = AcpClient.sync(transport)
     .readTextFileHandler(req -> {
-        String fileContent = Files.readString(Path.of(req.path()));
-        return new ReadTextFileResponse(fileContent);
+        try {
+            return new ReadTextFileResponse(Files.readString(Path.of(req.path())));
+        }
+        catch (IOException e) {
+            throw new RuntimeException("Failed to read file: " + e.getMessage(), e);
+        }
     })
     .writeTextFileHandler(req -> {
-        Files.writeString(Path.of(req.path()), req.content());
-        return new WriteTextFileResponse();
+        try {
+            Files.writeString(Path.of(req.path()), req.content());
+            return new WriteTextFileResponse();
+        }
+        catch (IOException e) {
+            throw new RuntimeException("Failed to write file: " + e.getMessage(), e);
+        }
     })
     .requestPermissionHandler(req -> {
-        // Auto-approve with first option
+        // The demo approves with the first option
         return new RequestPermissionResponse(
-            req.options().getFirst().id());
+            new PermissionSelected(req.options().get(0).optionId()));
     })
     .build();
 ```

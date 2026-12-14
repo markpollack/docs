@@ -5,7 +5,7 @@ Understanding session creation and lifecycle in ACP.
 ## What You'll Learn
 
 - Creating sessions with `NewSessionRequest`
-- Working directory context and context documents
+- Working directory context and the MCP server list
 - Multiple independent sessions
 
 ## How Sessions Work
@@ -18,8 +18,9 @@ After initializing (Module 01/02), the next step is creating a session. `NewSess
 
 ```java
 // Create a session with working directory context
+String cwd = System.getProperty("user.dir");
 var session = client.newSession(
-    new NewSessionRequest("/workspace", List.of()));
+    new NewSessionRequest(cwd, List.of()));
 
 System.out.println("Session ID: " + session.sessionId());
 // Output: Session ID: 53d1a1ee-c7eb-4500-b25c-7bc2fdffa0e4
@@ -28,12 +29,14 @@ System.out.println("Session ID: " + session.sessionId());
 You can create multiple sessions on the same connection. Each maintains its own conversation history — prompts in one session don't affect the other:
 
 ```java
-var session1 = client.newSession(new NewSessionRequest("/project-a", List.of()));
-var session2 = client.newSession(new NewSessionRequest("/project-b", List.of()));
+var session1 = client.newSession(new NewSessionRequest(cwd, List.of()));
+var session2 = client.newSession(new NewSessionRequest(cwd, List.of()));
 
 // Prompts in session1 don't affect session2
 client.prompt(new PromptRequest(session1.sessionId(),
-    List.of(new TextContent("Analyze this project"))));
+    List.of(new TextContent("Remember: my favorite number is 42"))));
+client.prompt(new PromptRequest(session2.sessionId(),
+    List.of(new TextContent("Remember: my favorite color is blue"))));
 ```
 
 ## Source Code

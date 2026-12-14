@@ -20,19 +20,26 @@ This example creates a session, sends messages to build history, then loads the 
 
 ```java
 // Create a session and send some messages
-var session = client.newSession(new NewSessionRequest(".", List.of()));
+String cwd = System.getProperty("user.dir");
+var session = client.newSession(new NewSessionRequest(cwd, List.of()));
 client.prompt(new PromptRequest(session.sessionId(),
-    List.of(new TextContent("Remember: my favorite color is blue."))));
+    List.of(new TextContent("Hello, this is my first message!"))));
+client.prompt(new PromptRequest(session.sessionId(),
+    List.of(new TextContent("This is my second message."))));
 
 // Later: resume the same session by ID
 var loadResponse = client.loadSession(
-    new LoadSessionRequest(session.sessionId(), ".", List.of()));
+    new LoadSessionRequest(session.sessionId(), cwd, List.of()));
 
 // Continue the conversation with context preserved
 client.prompt(new PromptRequest(session.sessionId(),
-    List.of(new TextContent("What is my favorite color?"))));
-// The agent remembers the previous conversation
+    List.of(new TextContent("Third message after resuming!"))));
+// The agent lists the earlier messages in this session
 ```
+
+The client launches the agent it talks to, `StatefulAgent`, as `java -jar target/stateful-agent.jar`
+(`./mvnw package` builds it). A last part loads a session ID the agent has never seen,
+`unknown-session-12345`; this agent creates fresh state for it.
 
 ## Source Code
 

@@ -60,13 +60,19 @@ AcpSyncAgent agent = AcpAgent.sync(transport)
         for (int i = 1; i <= 10; i++) {
             // Check flag before each step
             if (cancelledSessions.getOrDefault(req.sessionId(), false)) {
-                context.sendMessage("[Cancelled at step " + i + "]");
+                context.sendMessage("\n[Operation cancelled at step " + i + "]");
                 // Stop early rather than run the rest of the steps for nothing; the agent
                 // session answers "cancelled" either way, once session/cancel has arrived
                 return new PromptResponse(StopReason.CANCELLED);
             }
             context.sendMessage("Step " + i + "/10... ");
-            Thread.sleep(500);
+            try {
+                Thread.sleep(500);
+            }
+            catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return new PromptResponse(StopReason.CANCELLED);
+            }
         }
         context.sendMessage("All steps completed!");
         return PromptResponse.endTurn();

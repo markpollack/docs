@@ -99,4 +99,4 @@ client.prompt(new PromptRequest(
 
 ## Next Module
 
-[Module 13: Agent Handlers](/docs/acp-java-sdk/tutorial/13-agent-handlers) — implement all handler types including load session and cancel.
+[Module 14: Sending Updates](/docs/acp-java-sdk/tutorial/14-sending-updates) — send every type of session update from your agent.

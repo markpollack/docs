@@ -8,12 +8,22 @@ Pass MCP server configurations to agents when creating sessions.
 - Three MCP server types: `McpServerStdio`, `McpServerHttp`, `McpServerSse`
 - Checking agent MCP capabilities
 - Receiving MCP configs on the agent side
+- `sessionSetupTimeout` (SDK 0.84.0): a longer limit for `session/new` than for other requests
 
 ## The Code
 
 ### Client: Pass MCP servers to agent
 
 ```java
+AcpSyncClient client = AcpClient.sync(transport)
+    // A real agent starts the stdio MCP servers below (npx ...) while it answers
+    // session/new, and the first npx download can take minutes. sessionSetupTimeout
+    // (SDK 0.84.0) gives session/new, load, resume and fork that longer limit, while
+    // every other request keeps the 60-second requestTimeout.
+    .sessionSetupTimeout(Duration.ofMinutes(5))
+    .sessionUpdateHandler(notification -> { /* print the agent's messages */ })
+    .build();
+
 // Check what MCP transports the agent supports
 NegotiatedCapabilities agentCaps = client.getAgentCapabilities();
 System.out.println("HTTP: " + agentCaps.supportsMcpHttp());
@@ -76,6 +86,12 @@ var session2 = client.newSession(new NewSessionRequest(cwd, List.of(
 | `McpServerStdio` | Stdin/stdout subprocess | Local tools (filesystem, git) |
 | `McpServerHttp` | HTTP endpoint | Remote APIs |
 | `McpServerSse` | Server-sent events | Streaming data |
+
+**Changed in SDK 0.84.0:** an agent starts the stdio MCP servers it is given while it answers
+`session/new`, and a first `npx` download can take minutes. `sessionSetupTimeout` applies to
+`session/new`, `session/load`, `session/resume` and `session/fork`; every other request keeps the
+60-second `requestTimeout`. This demo's agent only records the configurations, so here it never waits
+that long.
 
 The client tells the agent which MCP servers are available. The agent is responsible for connecting to them using an MCP client library. ACP handles the configuration exchange — not the MCP connection itself.
 

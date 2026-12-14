@@ -1091,5 +1091,5 @@ pair.closeGracefully().block();
 ## See Also
 
 - [ACP Java SDK GitHub](https://github.com/agentclientprotocol/java-sdk) — Source code
-- [ACP Java Tutorial](https://github.com/markpollack/acp-java-tutorial) — 32 hands-on modules
+- [ACP Java Tutorial](https://github.com/markpollack/acp-java-tutorial) — 39 hands-on modules
 - [Agent Client Protocol](https://agentclientprotocol.com/) — Official specification

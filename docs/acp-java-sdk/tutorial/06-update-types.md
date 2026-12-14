@@ -10,42 +10,53 @@ Comprehensive coverage of all `SessionUpdate` types in ACP.
 
 ## The Code
 
-The client registers a `sessionUpdateHandler` and uses `instanceof` to handle each type:
+The client counts each update type in a small `UpdateStats` class, then prints a summary:
 
 ```java
+var stats = new UpdateStats();
 AcpSyncClient client = AcpClient.sync(transport)
-    .sessionUpdateHandler(notification -> {
-        SessionUpdate update = notification.update();
+    .sessionUpdateHandler(notification -> stats.handleUpdate(notification.update()))
+    .build();
+```
+
+```java
+private static class UpdateStats {
+    int messageChunks, thoughtChunks, toolCalls, toolUpdates, plans,
+        commandUpdates, modeUpdates, usageUpdates, otherUpdates;
+
+    void handleUpdate(Object update) {
         if (update instanceof AgentMessageChunk msg) {
+            messageChunks++;
             System.out.print(((TextContent) msg.content()).text());
         } else if (update instanceof AgentThoughtChunk thought) {
-            System.out.println("[Thought] " +
-                ((TextContent) thought.content()).text());
-        } else if (update instanceof ToolCall tc) {
-            System.out.println("[Tool] " + tc.title() +
-                " | " + tc.kind() + " | " + tc.status());
-        } else if (update instanceof ToolCallUpdateNotification tcUpdate) {
-            System.out.println("[ToolUpdate] " +
-                tcUpdate.toolCallId() + " -> " + tcUpdate.status());
+            thoughtChunks++;
+            System.out.println("[THOUGHT] " + ((TextContent) thought.content()).text().trim());
+        } else if (update instanceof ToolCall tool) {
+            toolCalls++;
+            System.out.println("[TOOL] " + tool.title() + " (" + tool.kind() + ") - " + tool.status());
+        } else if (update instanceof ToolCallUpdateNotification toolUpdate) {
+            toolUpdates++;
+            System.out.println("[TOOL_UPDATE] " + toolUpdate.toolCallId() + " -> " + toolUpdate.status());
         } else if (update instanceof Plan plan) {
-            System.out.println("[Plan] " + plan.entries().size() + " entries:");
-            plan.entries().forEach(entry ->
-                System.out.println("  - " + entry.content() +
-                    " [" + entry.status() + "]"));
+            plans++;
+            System.out.println("[PLAN] " + plan.entries().size() + " steps");
         } else if (update instanceof AvailableCommandsUpdate commands) {
-            System.out.println("[Commands] " +
-                commands.availableCommands().size() + " available");
+            commandUpdates++;
+            System.out.println("[COMMANDS] " + commands.availableCommands().size() + " available");
         } else if (update instanceof CurrentModeUpdate mode) {
-            System.out.println("[Mode] " + mode.currentModeId());
+            modeUpdates++;
+            System.out.println("[MODE] " + mode.currentModeId());
         } else if (update instanceof UsageUpdate usage) {
-            System.out.printf("[Usage] %d/%d tokens%n", usage.used(), usage.size());
-            if (usage.cost() != null) {
-                System.out.printf("  Cost: %.4f %s%n",
-                    usage.cost().amount(), usage.cost().currency());
-            }
+            usageUpdates++;
+            System.out.println("[USAGE] " + usage.used() + "/" + usage.size() + " tokens");
+        } else {
+            otherUpdates++;
+            System.out.println("[OTHER] " + update.getClass().getSimpleName());
         }
-    })
-    .build();
+    }
+
+    void printSummary() { /* one line per update type with its count */ }
+}
 ```
 
 ## Update Types Reference
@@ -61,7 +72,7 @@ AcpSyncClient client = AcpClient.sync(transport)
 | `CurrentModeUpdate` | Mode change | Update UI mode indicator |
 | `UsageUpdate` | Token usage and cost | Show context window usage bar |
 
-This module extends Module 05 by handling every update type rather than just messages.
+This module adds per-type counters (`UpdateStats`) to Module 05's dispatch and prints a summary of each update type received.
 
 ## Source Code
 

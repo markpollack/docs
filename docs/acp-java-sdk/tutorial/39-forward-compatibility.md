@@ -106,7 +106,7 @@ This is the practical payoff of forward compatibility: a message this SDK has ne
 
 ## Source Code
 
-[View on GitHub](https://github.com/markpollack/acp-java-tutorial/tree/fcda8865ce4e995b5270d5c4f197c46cd258a594/module-39-forward-compatibility)
+[View on GitHub](https://github.com/markpollack/acp-java-tutorial/tree/main/module-39-forward-compatibility)
 
 ## Running the Example
 

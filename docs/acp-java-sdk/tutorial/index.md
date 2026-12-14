@@ -4,31 +4,95 @@ sidebarTitle: "Overview"
 description: "A progressive tutorial for learning the ACP Java SDK — from client basics to IDE integration."
 ---
 
-A progressive, hands-on tutorial. Each module focuses on one concept and includes runnable source code.
+A progressive, hands-on tutorial. Each module focuses on one concept and includes runnable source code
+in the [ACP Java Tutorial repository](https://github.com/markpollack/acp-java-tutorial). The tutorial
+builds against **ACP Java SDK 0.84.0** from Maven Central.
 
 ## Prerequisites
 
-- Java 17 or later
+- Java 17 or later, and Java 21 or later for the Spring Boot modules (23, 24, 26, 38, and the
+  `spring-boot` application of 42) and module 32
 - Maven 3.8+ (or use the included `./mvnw` wrapper)
-- For client modules (01-11, 21): the [Grok CLI](https://github.com/xai-org/grok-cli), signed in once with `grok login`. The tutorial uses Grok as a real ACP agent to talk to, launched as `grok agent stdio`; the SDK runs it as a subprocess and communicates over stdin/stdout. No API key is needed.
-- For agent modules (12-20, 22, 31): no external dependencies. You build the agent and the tutorial provides a test client that launches it.
-- For the AI chatbot modules (25-27): an `ANTHROPIC_API_KEY`, which the agent actually uses to call the model.
-- For the agent-client module (32): the Claude CLI installed and logged in, run without `ANTHROPIC_API_KEY`.
-- For the new-in-0.80.0 modules (33-41): no external dependencies, same as the agent modules. Module 38 requires Java 21+ (Spring Boot 4.x); modules 40 and 41 (Micronaut, Quarkus) each pull in their own framework's BOM.
-- For the new-in-0.82.0 module (42): no external dependencies. Its Spring Boot application requires Java 21+; install the shared agent jar first (see the module page).
+- Most modules need nothing else: they build the agent they talk to. These need something the
+  repository can't supply:
+
+| Modules | Needs | Why |
+|---|---|---|
+| 01-08, 21 | The [Grok CLI](https://github.com/xai-org/grok-cli) on your `PATH`, signed in once with `grok login` | They are clients of a real agent, launched as `grok agent stdio`. No API key is needed |
+| 25, 26, 27 | An `ANTHROPIC_API_KEY` | The agent's prompt handler actually calls the model |
+| 32 | The Claude CLI installed and signed in, run without `ANTHROPIC_API_KEY` | The agent drives a Claude agent through Agent Client |
+| 29 | IntelliJ, Zed or VS Code | The agent runs inside your editor |
 
 ## Tutorial Structure
 
-| Part | Modules | Topics |
-|------|---------|--------|
-| **1. Client Basics** | 01-11 | Connect, sessions, prompts, streaming, updates, file handlers, permissions, resume, cancel, errors |
-| **2. Building Agents** | 12-20 | Echo agent, handlers, updates, requests, testing, capabilities, terminal, MCP, session management |
-| **3. Advanced** | 21-24 | Async client, async agent (Project Reactor), Spring Boot agent and client |
-| **4. AI-Backed Agents** | 25-27 | The echo agent with a real model behind it: Anthropic Java SDK, Spring AI, LangChain4j |
-| **5. IDE Integration** | 28-30 | Zed, JetBrains, VS Code |
-| **6. Beyond Chat** | 31-32 | Elicitation (structured user input), an agent loop behind an ACP agent |
-| **7. New in 0.80.0** | 33-41 | Session config options, extension methods, cancellation and timeouts, terminal auth and logout, Streamable HTTP/WebSocket, Spring Boot over HTTP, forward compatibility, Micronaut, Quarkus |
-| **8. New in SDK 0.82.0** | 42 | One agent, three frameworks, in process: `transport.type=in-process` in Spring Boot, Micronaut and Quarkus, with permission and session-update handler beans |
+**1. Client Basics.** [01 First Contact](/docs/acp-java-sdk/tutorial/01-first-contact) ·
+[02 Protocol Basics](/docs/acp-java-sdk/tutorial/02-protocol-basics) ·
+[03 Sessions](/docs/acp-java-sdk/tutorial/03-sessions) ·
+[04 Prompts](/docs/acp-java-sdk/tutorial/04-prompts) ·
+[05 Streaming Updates](/docs/acp-java-sdk/tutorial/05-streaming-updates) ·
+[06 Update Types](/docs/acp-java-sdk/tutorial/06-update-types) ·
+[07 Agent Requests (client side)](/docs/acp-java-sdk/tutorial/07-agent-requests) ·
+[08 Permissions](/docs/acp-java-sdk/tutorial/08-permissions) ·
+[09 Session Resume](/docs/acp-java-sdk/tutorial/09-session-resume) ·
+[10 Cancellation](/docs/acp-java-sdk/tutorial/10-cancellation) ·
+[11 Error Handling](/docs/acp-java-sdk/tutorial/11-error-handling).
+Modules 01-08 talk to the Grok CLI; 09-11 build their own agent.
+
+**2. Building Agents.** [12 Echo Agent](/docs/acp-java-sdk/tutorial/12-echo-agent) ·
+[14 Sending Updates](/docs/acp-java-sdk/tutorial/14-sending-updates) ·
+[15 Agent Requests](/docs/acp-java-sdk/tutorial/15-agent-requests) ·
+[16 In-Memory Testing](/docs/acp-java-sdk/tutorial/16-in-memory-testing) ·
+[17 Capability Negotiation](/docs/acp-java-sdk/tutorial/17-capability-negotiation) ·
+[18 Terminal Operations](/docs/acp-java-sdk/tutorial/18-terminal-operations) ·
+[19 MCP Servers](/docs/acp-java-sdk/tutorial/19-mcp-servers) ·
+[20 Session Management](/docs/acp-java-sdk/tutorial/20-session-management).
+
+**3. Advanced.** [21 Async Client](/docs/acp-java-sdk/tutorial/21-async-client) ·
+[22 Async Agent](/docs/acp-java-sdk/tutorial/22-async-agent) ·
+[23 Spring Boot Agent](/docs/acp-java-sdk/tutorial/23-spring-boot-agent) ·
+[24 Spring Boot Client](/docs/acp-java-sdk/tutorial/24-spring-boot-client).
+
+**4. AI-Backed Agents.** The echo agent with a real model behind it:
+[25 AI Chatbot Agent](/docs/acp-java-sdk/tutorial/25-ai-chatbot-agent) (Anthropic Java SDK) ·
+[26 Spring AI Chatbot](/docs/acp-java-sdk/tutorial/26-spring-ai-chatbot) ·
+[27 LangChain4j Chatbot](/docs/acp-java-sdk/tutorial/27-langchain4j-chatbot).
+
+**5. IDE Integration.** [29 Run it in your IDE](/docs/acp-java-sdk/tutorial/29-jetbrains-integration):
+JetBrains, Zed or VS Code, the same jar with a different configuration.
+
+**6. Beyond Chat.** [31 Elicitation](/docs/acp-java-sdk/tutorial/31-elicitation) (structured user input) ·
+[32 Agent-Client Agent](/docs/acp-java-sdk/tutorial/32-agent-client) (an agent loop behind an ACP agent).
+
+**7. New in SDK 0.80.0.** Every module runs a Java agent it builds itself, plus a client:
+[33 Session Config Options](/docs/acp-java-sdk/tutorial/33-session-config-options) ·
+[34 Extension Methods](/docs/acp-java-sdk/tutorial/34-extension-methods) ·
+[35 Cancellation and Timeouts](/docs/acp-java-sdk/tutorial/35-cancellation-timeouts) ·
+[36 Terminal Auth and Logout](/docs/acp-java-sdk/tutorial/36-terminal-auth-logout) ·
+[37 Streamable HTTP and WebSocket](/docs/acp-java-sdk/tutorial/37-streamable-http-websocket) ·
+[38 Spring Boot over HTTP](/docs/acp-java-sdk/tutorial/38-spring-boot-http) ·
+[39 Forward Compatibility and `_meta`](/docs/acp-java-sdk/tutorial/39-forward-compatibility) ·
+[40 Micronaut](/docs/acp-java-sdk/tutorial/40-micronaut) ·
+[41 Quarkus](/docs/acp-java-sdk/tutorial/41-quarkus).
+
+**8. New in SDK 0.82.0.** [42 One Agent, Three Frameworks, In Process](/docs/acp-java-sdk/tutorial/42-in-process):
+`transport.type=in-process` in Spring Boot, Micronaut and Quarkus, with permission and session-update
+handler beans.
+
+### Changed in SDK 0.83.0 and 0.84.0
+
+No new modules; the lessons these releases change are updated in place:
+
+- **[Module 40 (Micronaut)](/docs/acp-java-sdk/tutorial/40-micronaut):** from 0.83.0, ACP over HTTP and
+  WebSocket is a route of Micronaut's own HTTP server, on `micronaut.server.port`, instead of the SDK's
+  Jetty listener on a port of its own.
+- **[Module 35 (cancellation)](/docs/acp-java-sdk/tutorial/35-cancellation-timeouts):** a fifth scenario
+  cancels a turn while the agent waits for the user's permission; from 0.84.0 the turn ends `cancelled`.
+  The agent sets `userResponseTimeout` (0.83.0), and the page lists every SDK timeout.
+- **[Module 19 (MCP servers)](/docs/acp-java-sdk/tutorial/19-mcp-servers):** the client sets
+  `sessionSetupTimeout` (0.84.0), the limit for `session/new`, `load`, `resume` and `fork`.
+
+0.83.0 and 0.84.0 also add caller identity and session ownership, `AcpForwarder` and `acp-turn-queue`;
+no module teaches them yet. See [What's New](/docs/acp-java-sdk/whats-new).
 
 ## Getting the Code
 
@@ -47,7 +111,7 @@ Agent modules run locally with no API key:
 ./mvnw exec:java -pl module-12-echo-agent
 ```
 
-Client modules require the Grok CLI on your `PATH`, signed in once with `grok login`:
+Client modules 01-08 and 21 require the Grok CLI on your `PATH`, signed in once with `grok login`:
 
 ```bash
 ./mvnw exec:java -pl module-01-first-contact

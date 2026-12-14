@@ -298,6 +298,17 @@ For annotation-based agents (as shown above), add `acp-agent-support` instead â€
 </dependency>
 ```
 
+In a Spring Boot, Micronaut or Quarkus application, add that framework's integration instead. It serves
+an `@AcpAgent` bean and builds a client from configuration:
+
+| Framework | Artifact | Setup |
+| --- | --- | --- |
+| Spring Boot 4.1 | `com.agentclientprotocol:acp-spring-boot-starter:0.84.0` | [Spring Boot](/docs/acp-java-sdk/autoconfig) |
+| Micronaut 4 | `com.agentclientprotocol:acp-micronaut:0.84.0`, with `acp-micronaut-processor` on the annotation processor path | [Micronaut](/docs/acp-java-sdk/micronaut) |
+| Quarkus | `com.agentclientprotocol:acp-quarkus:0.84.0` | [Quarkus](/docs/acp-java-sdk/quarkus) |
+
+Each page lists the framework's own extra dependencies, for HTTP transports and JSON.
+
 ### Remote agents over Streamable HTTP
 
 An agent does not have to be a subprocess. From 0.18.0 the SDK implements the ACP [Streamable HTTP and WebSocket transport](https://agentclientprotocol.com/rfds/streamable-http-websocket-transport): the agent listens on an HTTP endpoint, and any number of clients connect to it over HTTP POST with Server-Sent Event streams, or over a WebSocket upgrade on the same path. Each connection gets its own agent. Plain `http://` (for example on localhost) is a first-class deployment.
@@ -403,7 +414,7 @@ The `acp-websocket-jetty` module and its single-client `WebSocketAcpAgentTranspo
 
 ### Release history
 
-Version `0.18.0` adds remote agents over the Streamable HTTP and WebSocket transport and splits JSON into `acp-json-jackson2` and `acp-json-jackson3`; see [What's New](/docs/acp-java-sdk/whats-new) for the three changes to check when upgrading. Versions `0.15.0` through `0.17.0` changed no public API. Version `0.12.0` added session/list, session/close, session/resume, elicitation, session/fork, and session/set_config_option. Version `0.14.0` (superseding the never-released 0.13.0) adds logout, session/delete, additional workspace directories, per-chunk message IDs, and the unstable providers/* configuration methods, promotes session/set_config_option to stable, and deprecates the removed session/set_model API (use session/set_config_option with a `"model"` category option). Version `0.80.0` is binary-incompatible with 0.18.0 and removes `session/set_model` and `acp-websocket-jetty`; see the [0.80.0 migration guide](/docs/acp-java-sdk/migration-0.80) for every breaking change. See the [API Reference](/docs/acp-java-sdk/reference/java#installation) for installation.
+Version `0.18.0` adds remote agents over the Streamable HTTP and WebSocket transport and splits JSON into `acp-json-jackson2` and `acp-json-jackson3`; see [What's New](/docs/acp-java-sdk/whats-new) for the three changes to check when upgrading. Versions `0.15.0` through `0.17.0` changed no public API. Version `0.12.0` added session/list, session/close, session/resume, elicitation, session/fork, and session/set_config_option. Version `0.14.0` (superseding the never-released 0.13.0) adds logout, session/delete, additional workspace directories, per-chunk message IDs, and the unstable providers/* configuration methods, promotes session/set_config_option to stable, and deprecates the removed session/set_model API (use session/set_config_option with a `"model"` category option). Version `0.80.0` is binary-incompatible with 0.18.0 and removes `session/set_model` and `acp-websocket-jetty`; see the [0.80.0 migration guide](/docs/acp-java-sdk/migration-0.80) for every breaking change. Since then: [0.81.0](/docs/acp-java-sdk/whats-new-0.81) closes six protocol conformance gaps; [0.82.0](/docs/acp-java-sdk/whats-new-0.82) runs an `@AcpAgent` in the application's own JVM with configuration only; [0.83.0](/docs/acp-java-sdk/whats-new-0.83) carries the signed-in user and the caller through an agent; [0.84.0](/docs/acp-java-sdk/whats-new-0.84) adds per-direction `_meta` filters to the forwarder and a separate session setup timeout. See the [API Reference](/docs/acp-java-sdk/reference/java#installation) for installation.
 
 ## Three Agent API Styles
 
@@ -420,6 +431,15 @@ All three styles produce identical protocol behavior. Choose based on programmin
 <CardGroup cols={2}>
   <Card title="API Reference" icon="book" href="/docs/acp-java-sdk/reference/java">
     Client API, Agent API (all three styles), protocol types, transports, errors
+  </Card>
+  <Card title="Spring Boot" icon="leaf" href="/docs/acp-java-sdk/autoconfig">
+    The starter: an `@AcpAgent` bean as an agent, a client from `spring.acp.client.*`
+  </Card>
+  <Card title="Micronaut" icon="cube" href="/docs/acp-java-sdk/micronaut">
+    An `@AcpAgent` bean on Micronaut's own HTTP server, a client from `acp.client.*`
+  </Card>
+  <Card title="Quarkus" icon="bolt" href="/docs/acp-java-sdk/quarkus">
+    The extension: an `@AcpAgent` bean on the Quarkus HTTP server, a client from `quarkus.acp.*`
   </Card>
   <Card title="Tutorial" icon="graduation-cap" href="/docs/acp-java-sdk/tutorial/index">
     32-module progressive tutorial from client basics to IDE integration

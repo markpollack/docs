@@ -55,8 +55,10 @@ framework serves), not the full 75-step catalogue the peer-SDK cells run.
 
 ## Feature comparison across the ACP SDKs
 
-How this Java SDK's 0.80.0 feature set compares to the TypeScript, Python, Rust and Kotlin SDKs, each
-checked against its own current `main` (`master` for Kotlin), not a pinned release.
+How this Java SDK's 0.80.0 feature set compared to the TypeScript, Python, Rust and Kotlin SDKs, each
+checked against its own `main` (`master` for Kotlin) at the time, not a pinned release. This is a dated
+comparison: it has not been re-checked against Java SDK 0.84.0 or the peer SDKs' current code. For
+what Java has added since 0.80.0, see [What's New](/docs/acp-java-sdk/whats-new).
 
 | Feature | Java | TypeScript | Python | Rust | Kotlin |
 |---|---|---|---|---|---|

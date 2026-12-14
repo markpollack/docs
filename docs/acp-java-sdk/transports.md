@@ -282,10 +282,8 @@ Two things still bypass this by design:
   framework integrations log by default when no update handler of your own is registered. Don't
   enable DEBUG or TRACE on this package where logs are shipped or retained.
 
-## Not yet supported in 0.80.0
+## Not yet supported in 0.84.0
 
-- **WebSocket mounted on Micronaut's own server.** Still a second port; see
-  [Deployment topologies](#deployment-topologies) above for what's planned here.
 - **HTTP/2 configuration for the servlet.** That's the surrounding container's responsibility, not
   this SDK's.
 - **TLS on the built-in listener.** It opens a plain connector only; terminate TLS in front of it, or

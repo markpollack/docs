@@ -347,7 +347,7 @@ Netty (the default and recommended server for WebFlux): the framework's own idle
 doesn't reach the upgraded socket.
 
 <Note>
-**Known issue (0.80.0): Jetty as a WebFlux server closes idle ACP WebSockets early.** Jetty's own
+**Known issue (0.80.0 through 0.84.0): Jetty as a WebFlux server closes idle ACP WebSockets early.** Jetty's own
 connection idle timeout (30 seconds by default) closes an ACP WebSocket after 30 seconds of no
 traffic, overriding ACP's own `web-socket-idle-timeout` (30 minutes by default). Set
 `server.jetty.connection-idle-timeout` at least as long as
@@ -512,7 +512,7 @@ A transport carries one client. The auto-configured `AcpSyncClient` wraps the `A
 
 - Java 17+
 - Spring Boot 4.1
-- ACP Java SDK 0.80.0 (as of 0.80.0, `acp-spring-boot-starter` and `acp-spring-boot-autoconfigure`
+- ACP Java SDK 0.84.0 (as of 0.80.0, `acp-spring-boot-starter` and `acp-spring-boot-autoconfigure`
   are modules of the SDK itself, built and versioned together with it, not a separate project pinning
   an SDK version)
 

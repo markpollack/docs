@@ -666,13 +666,13 @@ All protocol types are defined in `AcpSchema` as Java records.
 | `SetSessionConfigOptionResponse` | `configOptions` (full config state) *(0.12.0)* |
 | `ListProvidersRequest` | *(empty)* *(0.14.0, unstable)* |
 | `ListProvidersResponse` | `providers` (list of `ProviderInfo`) *(0.14.0, unstable)* |
-| `SetProviderRequest` | `id`, `apiType`, `baseUrl`, `headers` *(0.14.0, unstable)* |
+| `SetProviderRequest` | `providerId`, `apiType`, `baseUrl`, `headers` *(0.14.0, unstable; `providerId` since 0.80.0)* |
 | `SetProviderResponse` | *(empty)* *(0.14.0, unstable)* |
-| `DisableProviderRequest` | `id` *(0.14.0, unstable)* |
+| `DisableProviderRequest` | `providerId` *(0.14.0, unstable; `providerId` since 0.80.0)* |
 | `DisableProviderResponse` | *(empty)* *(0.14.0, unstable)* |
-| `CreateElicitationRequest` | `sessionId`, `message`, `mode`, `requestedSchema` *(0.12.0, unstable)* |
-| `CreateElicitationResponse` | `action` (accept/decline/cancel), `content` *(0.12.0, unstable)* |
-| `CompleteElicitationNotification` | `elicitationId` *(0.12.0, unstable)* |
+| `CreateElicitationRequest` | `sessionId`, `message`, `mode`, `requestedSchema` *(0.12.0; stable since 0.80.0)* |
+| `CreateElicitationResponse` | `action` (accept/decline/cancel), `content` *(0.12.0; stable since 0.80.0)* |
+| `CompleteElicitationNotification` | `elicitationId` *(0.12.0; stable since 0.80.0)* |
 | `PromptRequest` | `sessionId`, `prompt` (list of `ContentBlock`) |
 | `PromptResponse` | `stopReason` |
 | `CancelNotification` | `sessionId` |
@@ -703,13 +703,13 @@ client manages providers via `listProviders` / `setProvider` / `disableProvider`
 
 | Type | Description |
 | :--- | :---------- |
-| `ProviderInfo` | A configurable provider: `id`, `supported` (protocol ids), `required`, `current` |
+| `ProviderInfo` | A configurable provider: `providerId`, `supported` (protocol ids), `required`, `current` |
 | `ProviderCurrentConfig` | Current effective routing: `apiType`, `baseUrl` |
 | `ProvidersCapabilities` | Agent capability marker (presence = supported), on `AgentCapabilities` |
 
 `apiType` / `supported` use well-known `LlmProtocol` ids (`anthropic`, `openai`, `azure`, `vertex`, `bedrock`) or a custom string, modeled as `String` in the SDK.
 
-### Elicitation Types *(0.12.0, unstable)*
+### Elicitation Types *(0.12.0; stable since 0.80.0)*
 
 | Type | Description |
 | :--- | :---------- |

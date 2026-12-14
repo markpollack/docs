@@ -28,6 +28,7 @@ for (var info : allSessions.sessions()) {
 
 // List only the sessions in one working directory
 var tmpSessions = client.listSessions(new ListSessionsRequest("/tmp"));
+System.out.println("Sessions in /tmp: " + tmpSessions.sessions().size());
 
 // Resume: reconnect without replaying history
 var resumed = client.resumeSession(new ResumeSessionRequest(
@@ -39,6 +40,12 @@ client.prompt(new PromptRequest(session1.sessionId(),
 
 // Close: the agent frees the session's resources
 client.closeSession(new CloseSessionRequest(session3.sessionId()));
+
+// Cleanup: close the other two, then list again
+client.closeSession(new CloseSessionRequest(session1.sessionId()));
+client.closeSession(new CloseSessionRequest(session2.sessionId()));
+var empty = client.listSessions(new ListSessionsRequest(null));
+System.out.println("Sessions remaining: " + empty.sessions().size());   // Sessions remaining: 0
 ```
 
 ### Agent: implement the lifecycle handlers

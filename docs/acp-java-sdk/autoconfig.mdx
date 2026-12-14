@@ -24,7 +24,7 @@ Add the starter dependency:
 <dependency>
     <groupId>com.agentclientprotocol</groupId>
     <artifactId>acp-spring-boot-starter</artifactId>
-    <version>0.83.0</version>
+    <version>0.84.0</version>
 </dependency>
 ```
 
@@ -106,6 +106,7 @@ relied on that to stop must stop itself.
 |----------|---------|-------------|
 | `spring.acp.client.request-timeout` | unset, follows the SDK's own default (`60s`) | Request timeout |
 | `spring.acp.client.prompt-timeout` | unset (unbounded) | Bound on a prompt turn's length; `session/prompt` is otherwise not cut off by `request-timeout`. See the [migration guide](/docs/acp-java-sdk/migration-0.80#prompt-no-longer-bounded-by-request-timeout) |
+| `spring.acp.client.session-setup-timeout` | unset (the request timeout) | How long `session/new`, `session/load`, `session/resume` and `session/fork` wait for their answers in place of `request-timeout`, for an agent slow to start a session; `0s` for no limit. New in 0.84.0 |
 | `spring.acp.client.transport.type` | auto-detect | `stdio`, `websocket`, or `http` |
 | `spring.acp.client.transport.stdio.command` | — | Command to launch agent process |
 | `spring.acp.client.transport.stdio.args` | — | Command arguments (comma-separated) |
@@ -266,7 +267,9 @@ class Reviewer implements AcpPermissionHandler {         // at most one
   agent bean is closed. The end of the in-process connection never closes the context:
   `shutdown-on-transport-end` applies to stdio only.
 
-### Known issues in 0.83.0
+### Known issues in 0.84.0
+
+Open since 0.83.0; 0.84.0 does not change them.
 
 - **Spring WebFlux on Jetty:** Jetty's connection idle timeout still closes an ACP WebSocket after
   30 seconds without traffic. Set `server.jetty.connection-idle-timeout` (for example `30m`), or use

@@ -296,15 +296,15 @@ Two things still bypass this by design:
   it. On Tomcat as a WebFlux server, and on Jetty, the connection can then close while the body is
   still arriving, and a client still sending can lose the 413 it already received to that reset. The
   request is refused either way; a valid request is unaffected. Tomcat as a servlet container
-  (Spring MVC) and Reactor Netty aren't affected. A fix was planned for 0.81.0; neither 0.81.0,
-  0.82.0 nor 0.83.0 records one.
+  (Spring MVC) and Reactor Netty aren't affected. A fix was planned for 0.81.0; no release from 0.81.0
+  through 0.84.0 records one.
 - **Outbound queues on the stdio transports and the WebSocket client are unbounded.** A peer that
   keeps sending requests without reading the responses can grow the sender's memory, roughly one
   queued response per request still unread (an `fs/read_text_file` response, for one, can be large).
   Server-side HTTP and WebSocket hosts are already bounded: a backpressured SSE subscriber is closed
   past `maxPendingSseEvents`, and a WebSocket connection past `maxWebSocketPendingFrames` (1024
   each, by default). Bounded outbound queues on the stdio transports and the WebSocket client are
-  still not in 0.83.0; they are planned for a later release.
+  still not in 0.84.0; they are planned for a later release.
 - **Jetty as a WebFlux server closes idle ACP WebSockets early.** Jetty's own connection idle timeout
   (30 seconds by default) overrides ACP's own `web-socket-idle-timeout` (30 minutes by default) when
   Jetty is the WebFlux server. Set `server.jetty.connection-idle-timeout` at least as long as ACP's

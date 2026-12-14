@@ -4,6 +4,20 @@ description: "Weekly release highlights across all Pollack AI Lab projects"
 sidebarTitle: "What's New"
 ---
 
+## Week of December 6, 2026
+
+### ACP Java SDK 0.84.0
+
+**Control what crosses a forwarder, give slow agents time to open a session, and cancel before answering.**
+
+- `AcpForwarder.builder()` filters `_meta` in each direction; by default only W3C trace context goes up with a downstream permission request
+- `sessionSetupTimeout` on the client builders gives `session/new`, `load`, `resume` and `fork` their own timeout, with `session-setup-timeout` properties in Spring Boot, Micronaut and Quarkus
+- `AcpTurnQueue.cancelRunning(sessionId)` stops a session's running turn and keeps its waiting turns
+- Fixed: `cancel` sends `session/cancel` before it answers the pending permission requests, so the agent ends the turn `cancelled`
+- Breaking: `AcpClientSettings` has a new component, `sessionSetupTimeout`; build it with `AcpClientSettings.builder()`
+
+[What's New 0.84.0](/docs/acp-java-sdk/whats-new-0.84) | [Release notes](https://github.com/agentclientprotocol/java-sdk/releases/tag/v0.84.0) | [Source](https://github.com/agentclientprotocol/java-sdk)
+
 ## Week of November 29, 2026
 
 ### Claude Agent SDK 1.9.0

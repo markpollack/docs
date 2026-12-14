@@ -36,7 +36,7 @@ image yet.
     <dependency>
         <groupId>com.agentclientprotocol</groupId>
         <artifactId>acp-quarkus</artifactId>
-        <version>0.83.0</version>
+        <version>0.84.0</version>
     </dependency>
 </dependencies>
 ```
@@ -196,7 +196,9 @@ class Reviewer implements AcpPermissionHandler {         // at most one
 - **Breaking, for code that uses the extension's internals:** `AcpStdioAgentHost` and
   `AcpHttpAgentHost` now take CDI `Instance`s of the client and the assembly.
 
-### Known issues in 0.83.0
+### Known issues in 0.84.0
+
+Open since 0.83.0; 0.84.0 does not change them.
 
 - The outbound queues of the stdio transports and the WebSocket client are still unbounded.
 - **Session ownership:** `AcpSessionOwners` keeps each owner in memory until `session/delete`, and in
@@ -314,6 +316,7 @@ Run time:
 | `quarkus.acp.agent.transport.http.shutdown-timeout` | `5s` | |
 | `quarkus.acp.client.request-timeout` | SDK default | |
 | `quarkus.acp.client.prompt-timeout` | unset (unbounded) | Bound on a prompt turn's length; `session/prompt` is otherwise not cut off by `request-timeout` |
+| `quarkus.acp.client.session-setup-timeout` | unset (the request timeout) | How long `session/new`, `session/load`, `session/resume` and `session/fork` wait for their answers in place of `request-timeout`, for an agent slow to start a session; `0s` for no limit. New in 0.84.0 |
 | `quarkus.acp.client.transport.type` | inferred | `stdio`, `websocket`, or `http`; unset, the transport is whichever one of `stdio.command`/`websocket.uri`/`http.uri` is set; more than one with no `type` fails at startup, naming them |
 | `quarkus.acp.client.transport.stdio.command`, `.args`, `.env.<NAME>` | | the agent process |
 | `quarkus.acp.client.transport.websocket.uri`, `.connect-timeout` | `10s` | |

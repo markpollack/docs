@@ -15,7 +15,7 @@ compile-time bean definitions instead of Spring's runtime ones.
 <dependency>
     <groupId>com.agentclientprotocol</groupId>
     <artifactId>acp-micronaut</artifactId>
-    <version>0.83.0</version>
+    <version>0.84.0</version>
 </dependency>
 <!-- Only for acp.agent.transport.type=http (Streamable HTTP and WebSocket): Micronaut's own
      server, its WebSocket API and JSON support, as in any Micronaut web application -->
@@ -51,7 +51,7 @@ processor path, as in any Micronaut application; Java 17+. New in 0.82.0, add
     <path>
         <groupId>com.agentclientprotocol</groupId>
         <artifactId>acp-micronaut-processor</artifactId>
-        <version>0.83.0</version>
+        <version>0.84.0</version>
     </path>
 </annotationProcessorPaths>
 ```
@@ -260,7 +260,9 @@ class Reviewer implements AcpPermissionHandler {         // at most one
 - **Lifecycle.** Closing the context closes the client, stops the agent and closes an `AutoCloseable`
   agent bean. The end of the in-process connection never closes the context.
 
-### Known issues in 0.83.0
+### Known issues in 0.84.0
+
+Open since 0.83.0; 0.84.0 does not change them.
 
 - The outbound queues of the stdio transports and the WebSocket client are still unbounded.
 - **Session ownership:** `AcpSessionOwners` keeps each owner in memory until `session/delete`, and in
@@ -320,6 +322,7 @@ class Updates implements AcpClientCustomizer {
 |---|---|---|
 | `acp.client.request-timeout` | `60s` | |
 | `acp.client.prompt-timeout` | unset (unbounded) | Bound on a prompt turn's length; `session/prompt` is otherwise not cut off by `request-timeout` |
+| `acp.client.session-setup-timeout` | unset (the request timeout) | How long `session/new`, `session/load`, `session/resume` and `session/fork` wait for their answers in place of `request-timeout`, for an agent slow to start a session; `0s` for no limit. New in 0.84.0 |
 | `acp.client.transport.type` | inferred | `stdio`, `websocket`, or `http`, read in any case; an unrecognized value fails startup, naming it. Unset, the transport is whichever one has its command or URI set; with several set, `type` is required |
 | `acp.client.transport.stdio.command`, `.args`, `.env.*` | | the agent process; `env` keys keep their case |
 | `acp.client.transport.websocket.uri`, `.connect-timeout` | `10s` | `ws://host:port/acp` |

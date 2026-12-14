@@ -55,6 +55,21 @@ client.prompt(request).contextWrite(RequestCancellation.cancelWhen(someTrigger))
 client.cancel(new CancelNotification(sessionId));  // session/cancel, the prompt-turn cancel
 ```
 
+**The order a client cancels in, as of 0.84.0.** The protocol requires the client to answer every
+pending `session/request_permission` request of the session `cancelled`. `cancel` (on
+`AcpAsyncClient` and `AcpSyncClient`, and a `prompt(request, stop)` whose signal is cancelled) first
+hands `session/cancel` to the transport, then answers those requests once the transport has taken it.
+So the agent receives the cancel before the answers, on every transport, and a Java agent ends the turn
+`cancelled`. The returned `Mono` completes, and the synchronous call returns, once both are done.
+Before 0.84.0 the answers went first, and an agent could resume from a `cancelled` permission answer
+before it learned its turn was cancelled, then end it `end_turn`.
+
+**A Stop button over a turn queue.** With the optional `acp-turn-queue` module,
+`AcpTurnQueue.cancelRunning(sessionId)` (0.84.0) stops the session's running turn with
+`session/cancel` and leaves its waiting turns queued; they run in order once the agent has answered.
+It returns whether the session had a running turn. `cancelAll(sessionId)` also removes the waiting
+turns, and `QueuedTurn.cancel()` acts on one turn.
+
 ## Java SDK policy: the grace period and `maxPromptDuration`
 
 Neither of these exists in the protocol, and no peer SDK has an equivalent (the closest precedent is

@@ -1,0 +1,119 @@
+---
+title: "What's New 0.84.0"
+description: "Per-direction _meta filters on the forwarder, a separate timeout for session setup, a Stop button for queued turns, and session/cancel sent before the permission answers"
+---
+
+ACP Java SDK 0.84.0 (2026-12-11) tightens what crosses a forwarder, gives slow-starting agents time to
+open a session, and fixes the order in which a cancel reaches the agent. Breaking changes are marked
+**Breaking**; pre-1.0, they come without compatibility shims. The source of every statement here is
+the [`v0.84.0` changelog](https://github.com/agentclientprotocol/java-sdk/blob/v0.84.0/CHANGELOG.md).
+
+```xml
+<dependency>
+    <groupId>com.agentclientprotocol</groupId>
+    <artifactId>acp-core</artifactId>
+    <version>0.84.0</version>
+</dependency>
+```
+
+## The forwarder filters `_meta` in each direction
+
+`AcpForwarder.builder()` (acp-core, `com.agentclientprotocol.sdk.forward`) builds a forwarder with a
+`_meta` filter for each direction. Each filter is a `UnaryOperator<Map<String, Object>>`:
+
+- `upstreamMeta(filter)` changes the `_meta` of a downstream permission request on its way up;
+- `downstreamMeta(filter)` changes the `_meta` of the prompt given to `forward` and of the upstream
+  permission answer on their way down.
+
+The caller entry stays the forwarder's: a filter neither sees nor sets it. A filter that returns an
+empty map sends no `_meta`.
+
+**By default only W3C trace context goes up** with a downstream permission request, beside the caller
+entry: `traceparent`, `tracestate` and `baggage` (`AcpForwarder.TRACE_CONTEXT_KEYS`). A downstream
+agent, often a CLI, can no longer put a key there that the upstream client reads as the application's
+own, such as an approval. Going down, `_meta` still passes unchanged apart from the caller entry.
+
+```java
+AcpForwarder forwarder = AcpForwarder.builder()
+    .upstreamMeta(AcpForwarder.onlyKeys("traceparent", "myapp/tool"))   // allow one more key up
+    .downstreamMeta(AcpForwarder.withoutKeys("myapp/internal"))          // drop a key on the way down
+    .build();
+```
+
+`AcpForwarder.onlyKeys(..)` allows more keys, `UnaryOperator.identity()` lets everything through, and
+`AcpForwarder.withoutKeys(..)` removes keys. The builder also takes the out-of-turn update handler
+(`outOfTurnUpdates(..)`) and the `Audit` (`audit(..)`) of the `create` overloads, which remain. For what
+the forwarder does during a turn, see [the forwarder in 0.83.0](/docs/acp-java-sdk/whats-new-0.83#the-forwarder-an-agent-that-is-the-client-of-another-agent).
+
+## `sessionSetupTimeout`: time for an agent that is slow to start a session
+
+`AcpClient.async(..)` and `AcpClient.sync(..)` take `sessionSetupTimeout(Duration)`: how long
+`session/new`, `session/load`, `session/resume` and `session/fork` wait for their answers in place of
+the request timeout. An agentic CLI started through `npx` for the first time can take minutes to open a
+session, while every other request keeps the short request timeout.
+
+Unset, these requests wait the request timeout, as before; `Duration.ZERO` means no limit.
+
+```java
+AcpSyncClient client = AcpClient.sync(transport)
+    .requestTimeout(Duration.ofSeconds(60))
+    .sessionSetupTimeout(Duration.ofMinutes(5))
+    .build();
+```
+
+The framework integrations map a property onto it, through the new
+`AcpClientSettings.sessionSetupTimeout` (`session-setup-timeout` for `AcpClientSettings.from`):
+
+| Framework | Property |
+| --- | --- |
+| Spring Boot | `spring.acp.client.session-setup-timeout` |
+| Quarkus | `quarkus.acp.client.session-setup-timeout` |
+| Micronaut | `acp.client.session-setup-timeout` |
+
+## A Stop button for queued turns: `AcpTurnQueue.cancelRunning`
+
+`AcpTurnQueue.cancelRunning(sessionId)` (module `acp-turn-queue`) stops a session's running turn and
+leaves its waiting turns queued. The running turn is stopped with `session/cancel`, as
+`QueuedTurn.cancel()` stops it, and ends with the agent's answer; the waiting turns then run in order.
+It returns whether the session had a running turn, also one already asked to stop, which is not asked
+again. It replaces filtering `turns(sessionId)` for `RUNNING` and calling `cancel()`. To remove the
+waiting turns as well, use `cancelAll(sessionId)`.
+
+## Fixed: `session/cancel` reaches the agent before the permission answers
+
+`AcpAsyncClient.cancel` and `AcpSyncClient.cancel` (and a `prompt(request, stop)` whose signal is
+cancelled) used to answer the session's pending `session/request_permission` requests `cancelled`
+first and send the notification after. An agent could resume from that answer before it learned its
+turn was cancelled and end it `end_turn`, as a CLI behind an `AcpForwarder` did.
+
+The client now hands `session/cancel` to the transport first, and answers the pending requests once
+the transport has taken it, so the agent receives the cancel before the answers on every transport,
+and a Java agent ends the turn `cancelled`. The returned `Mono` completes, and the synchronous call
+returns, once both are done. See [Cancellation](/docs/acp-java-sdk/cancellation).
+
+## Breaking changes, and what to do
+
+| Change | Upgrade step |
+| --- | --- |
+| **Breaking, acp-integration: `AcpClientSettings` has a new component, `sessionSetupTimeout`**, after `promptTimeout`, so its canonical constructor takes one more argument. | Build the settings with `AcpClientSettings.builder()`, which is unchanged apart from the new `sessionSetupTimeout(..)`. Code that calls the constructor adds the argument (`null` keeps the request timeout). |
+
+Also changed, without an upgrade step: a forwarder built by `create(..)` sends only trace context up
+with a downstream permission request, as described above. An application that relied on other
+downstream `_meta` keys reaching the upstream client allows them with
+`AcpForwarder.builder().upstreamMeta(AcpForwarder.onlyKeys(..))`.
+
+## Known issues
+
+The known issues of 0.83.0 are still open in 0.84.0:
+
+- **Spring WebFlux on Jetty:** Jetty's connection idle timeout still closes an ACP WebSocket after 30
+  seconds without traffic. Set `server.jetty.connection-idle-timeout` (for example `30m`), or use
+  Reactor Netty, the default for WebFlux.
+- The outbound queues of the stdio transports and the WebSocket client are still unbounded.
+- **Session ownership:** `AcpSessionOwners` keeps each owner in memory until `session/delete`; a
+  session loaded but never created by this agent admits any user unless the application records its
+  owner (`AcpSessionOwners.record`); in process, where one connection serves every user,
+  `$/cancel_request` is not checked against the user of the request it cancels (over HTTP a connection
+  belongs to one user).
+
+For the previous release, see [What's New 0.83.0](/docs/acp-java-sdk/whats-new-0.83).

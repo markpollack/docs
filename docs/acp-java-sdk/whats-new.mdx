@@ -4,6 +4,20 @@ sidebarTitle: "What's New"
 description: "What changed in each ACP Java SDK release, and why it matters"
 ---
 
+## 0.84.0 (2026-12-11)
+
+ACP Java SDK 0.84.0 controls what crosses a forwarder: `AcpForwarder.builder()` takes a `_meta`
+filter for each direction, and by default only W3C trace context goes up with a downstream permission
+request, so a downstream agent cannot put a key there that the upstream client reads as the
+application's own. `sessionSetupTimeout` gives `session/new`, `session/load`, `session/resume` and
+`session/fork` a timeout of their own, for an agent slow to start a session, with a
+`session-setup-timeout` property in Spring Boot, Micronaut and Quarkus. `AcpTurnQueue.cancelRunning`
+stops a session's running turn and keeps its waiting turns. `cancel` now sends `session/cancel` before
+it answers the pending permission requests. There is one breaking change: `AcpClientSettings` has a new
+component, so its constructor takes one more argument. See
+[What's New 0.84.0](/docs/acp-java-sdk/whats-new-0.84) for every change, its upgrade step, and the
+known issues.
+
 ## 0.83.0 (2026-12-02)
 
 ACP Java SDK 0.83.0 carries who is asking through an agent. The signed-in user reaches `@AcpAgent`

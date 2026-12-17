@@ -326,7 +326,9 @@ class Updates implements AcpClientCustomizer {
 | `acp.client.transport.type` | inferred | `stdio`, `websocket`, or `http`, read in any case; an unrecognized value fails startup, naming it. Unset, the transport is whichever one has its command or URI set; with several set, `type` is required |
 | `acp.client.transport.stdio.command`, `.args`, `.env.*` | | the agent process; `env` keys keep their case |
 | `acp.client.transport.websocket.uri`, `.connect-timeout` | `10s` | `ws://host:port/acp` |
+| `acp.client.transport.websocket.headers.*` | | headers sent with the handshake, such as an API key; keys keep their case. 0.85.0, available now in `0.85.0-SNAPSHOT`; see [Headers and authentication](/docs/acp-java-sdk/transports#headers-and-authentication) |
 | `acp.client.transport.http.uri` | | `http://host:port/acp` |
+| `acp.client.transport.http.headers.*` | | headers sent on every request, such as an API key; keys keep their case. 0.85.0, available now in `0.85.0-SNAPSHOT`; a header the transport or the JDK refuses fails the startup, naming the property and the header |
 | `acp.client.capabilities.read-text-file`, `.write-text-file`, `.terminal` | `false` | advertise one only together with its handler, registered in a customizer |
 | `acp.client.capabilities.elicitation-form`, `.elicitation-url` | `false` | advertise one only together with an elicitation handler, registered in a customizer |
 | `acp.client.capabilities.boolean-config-options` | `false` | advertise that the client accepts boolean session config options; no handler of its own to pair with |

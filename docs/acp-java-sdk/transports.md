@@ -1,7 +1,7 @@
 ---
 title: "Transports"
 sidebarTitle: "Transports"
-description: "stdio, Streamable HTTP, WebSocket, and the mountable servlet: identity, routing, shutdown, and what's not supported yet"
+description: "stdio, Streamable HTTP, WebSocket, and the mountable servlet: identity, routing, shutdown, client headers, and what's not supported yet"
 ---
 
 ACP's wire rules for Streamable HTTP and WebSocket come from the transport RFD, not the v1 transports
@@ -200,6 +200,90 @@ answered yet, which gets `500` instead.
 shuts it down, since the application owns it. On JDK 21 and later, each of these defaults to virtual
 threads unless you pass your own executor; `virtualThreads(false)` on the same builders keeps
 platform-thread pools instead, for an application that hasn't opted into virtual threads.
+
+## Headers and authentication
+
+<Note>
+New in 0.85.0, available now in `0.85.0-SNAPSHOT` from the Central snapshot repository
+(`https://central.sonatype.com/repository/maven-snapshots/`). 0.85.0 is not released yet.
+</Note>
+
+An agent behind authentication expects a header on every request: `goose serve`, for one, refuses
+every connection without its `X-Secret-Key`. The JDK `HttpClient` has no default headers, so until now
+a Java client had to write its own transport to reach such an agent. Both remote client transports now
+take headers, in code or from configuration. Corby Page contributed the request and WebSocket
+customizers in [PR #17](https://github.com/agentclientprotocol/java-sdk/pull/17); `header` and the
+properties were added on top, in line with the TypeScript and Python SDKs' `headers` option.
+
+### A fixed header
+
+```java
+var transport = new StreamableHttpAcpClientTransport(uri)
+        .header("X-Secret-Key", secretKey);
+```
+
+`WebSocketAcpClientTransport` has the same `header(..)` and `headers(..)` methods; its headers go with
+the handshake. Set headers before the transport connects.
+
+### A token that changes
+
+`header(name, Supplier<String>)` reads the supplier again for every HTTP request (the cleartext probe,
+`initialize`, each POST, every SSE stream opened or reopened, and the closing `DELETE`) and for every
+WebSocket connect attempt, so a token that expires is always sent fresh:
+
+```java
+.header("Authorization", () -> "Bearer " + tokens.current())
+```
+
+The supplier runs on the thread that sends the request, so keep it quick and refresh the token
+elsewhere. A supplier that throws or returns null fails that request or connect, which can be tried
+again.
+
+### Several headers at once
+
+`headers(Map<String, String>)` adds each entry as `header(name, value)` does. Names are
+case-insensitive, and setting a name again replaces its value.
+
+### Headers that fail when you set them
+
+A header the transport sets itself, or one the JDK refuses to send, throws `IllegalArgumentException`
+when you set it, not on the first request:
+
+| Transport | Refused |
+|---|---|
+| `StreamableHttpAcpClientTransport` | `Content-Type`, `Accept`, `Acp-Connection-Id` and `Acp-Session-Id`, which the transport sets; `Host`, `Connection` and the other headers the JDK restricts |
+| `WebSocketAcpClientTransport` | `Sec-WebSocket-*`, which the transport sets; `Host`, `Connection`, `Upgrade` and the other headers the JDK restricts |
+
+### Customizers, for what a header can't express
+
+- `StreamableHttpAcpClientTransport.requestCustomizer(Consumer<HttpRequest.Builder>)` is applied to
+  every request as it is built, after the headers, which it may replace; a per-request timeout is one
+  use. The transport keeps the method, the body, the URI and its own headers, whatever the customizer
+  sets.
+- `WebSocketAcpClientTransport.webSocketCustomizer(Consumer<WebSocket.Builder>)` is applied on each
+  connect attempt, after the connect timeout and the headers, so it may replace either. The JDK refuses
+  the handshake's own headers: setting one, or any exception the customizer throws, fails that connect,
+  which can be tried again.
+
+### From configuration
+
+[Spring Boot](/docs/acp-java-sdk/autoconfig), [Quarkus](/docs/acp-java-sdk/quarkus) and
+[Micronaut](/docs/acp-java-sdk/micronaut) read headers from properties, with no code:
+`transport.http.headers.*` (sent on every request) and `transport.websocket.headers.*` (sent with the
+handshake), under each framework's client prefix (`spring.acp.client`, `quarkus.acp.client`,
+`acp.client`). In Spring Boot:
+
+```yaml
+spring.acp.client.transport.http:
+  uri: https://agents.example.com/acp
+  headers:
+    X-Secret-Key: ${GOOSE_SECRET_KEY}
+```
+
+A header the transport or the JDK refuses fails the startup, and the error names the property (such as
+`spring.acp.client.transport.http.headers`) and the header. For a token that changes, declare the
+transport bean yourself and give it a supplier; the Spring Boot starter's own transport backs off
+(`@ConditionalOnMissingBean`).
 
 ## Deployment topologies
 

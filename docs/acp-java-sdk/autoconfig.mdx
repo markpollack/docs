@@ -113,13 +113,31 @@ relied on that to stop must stop itself.
 | `spring.acp.client.transport.stdio.env.*` | — | Environment variables for the process |
 | `spring.acp.client.transport.websocket.uri` | — | WebSocket URI (e.g. `ws://localhost:8080/acp`) |
 | `spring.acp.client.transport.websocket.connect-timeout` | `10s` | WebSocket connection timeout |
+| `spring.acp.client.transport.websocket.headers.*` | none | Headers sent with the WebSocket handshake, such as an API key. 0.85.0, available now in `0.85.0-SNAPSHOT`; see [Headers and authentication](/docs/acp-java-sdk/transports#headers-and-authentication) |
 | `spring.acp.client.transport.http.uri` | — | Streamable HTTP endpoint of the agent (e.g. `http://localhost:8080/acp`) |
+| `spring.acp.client.transport.http.headers.*` | none | Headers sent on every request, such as an API key. 0.85.0, available now in `0.85.0-SNAPSHOT`; see [Headers and authentication](/docs/acp-java-sdk/transports#headers-and-authentication) |
 | `spring.acp.client.capabilities.read-text-file` | `false` | Advertise file read capability; enable it with a file handler registered through an `AcpClientCustomizer` |
 | `spring.acp.client.capabilities.write-text-file` | `false` | Advertise file write capability; enable it with a file handler registered through an `AcpClientCustomizer` |
 | `spring.acp.client.capabilities.terminal` | `false` | Advertise terminal capability; enable it with the five terminal handlers registered through an `AcpClientCustomizer` |
 | `spring.acp.client.capabilities.elicitation-form` | `false` | Advertise form-mode `elicitation/create`; enable it with an elicitation handler registered through an `AcpClientCustomizer` |
 | `spring.acp.client.capabilities.elicitation-url` | `false` | Advertise URL-mode `elicitation/create`; enable it with an elicitation handler registered through an `AcpClientCustomizer` |
 | `spring.acp.client.capabilities.boolean-config-options` | `false` | Advertise that the client accepts boolean session config options; no handler of its own to pair with |
+
+An agent behind authentication takes its headers from properties (0.85.0, available now in
+`0.85.0-SNAPSHOT`):
+
+```yaml
+spring.acp.client.transport.http:
+  uri: https://agents.example.com/acp
+  headers:
+    X-Secret-Key: ${GOOSE_SECRET_KEY}
+```
+
+A header the transport sets itself (`Content-Type`, `Accept`, `Acp-*`) or one the JDK refuses fails the
+startup, and the error names the property and the header. For a token that changes, declare the
+transport bean yourself and give it a supplier, read for every request:
+`new StreamableHttpAcpClientTransport(uri).header("Authorization", () -> "Bearer " + tokens.current())`.
+The starter's own transport backs off (`@ConditionalOnMissingBean`).
 
 <Note>
 Setting a capability property to `true` without registering its handler in an `AcpClientCustomizer`
